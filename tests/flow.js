@@ -1,114 +1,209 @@
-/* Сквозной сценарий полного пути: вход → профиль → анкета → портрет → все рекомендации → маршрут пройден.
-   window.__flow() возвращает журнал; строки «!!» и «EXC» — ошибки. */
+/* Сквозной сценарий полного пути (Пилот v2 · ДС v3):
+   Данные и ожидания берутся из api/examples/*.json (переданы через window.__API_EXAMPLES из tools/run_tests.mjs).
+   Проверяет каждый шаг, отсутствие горизонтального скролла (особенно в 360×615) и явное падение при расхождении. */
 window.__flow=async function(){
-  const wait=ms=>new Promise(r=>setTimeout(r,ms)),P=window.__p,log=[];
-  const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-  const txt=t=>$$('#app a,#app button').find(e=>e.textContent.trim().startsWith(t)&&e.offsetParent);
-  const click=async(t,ms=60)=>{const e=typeof t==='string'?txt(t):t;if(!e){log.push('!! нет кнопки '+t);return}e.click();await wait(ms)};
+  const wait=ms=>new Promise(r=>setTimeout(r,ms)), P=window.__p, log=[];
+  const EX=window.__API_EXAMPLES;
+  if(!EX||!EX['profile.json']||!EX['recommendation-new.json']||!EX['knowledge-articles.json']||!EX['dynamics-latest.json']||!EX['portrait-ready.json']||!EX['me-states.json']){
+    return '!! [шаг 0] Не загружены фикстуры window.__API_EXAMPLES из api/examples/*.json';
+  }
+  const PROF=EX['profile.json'];
+  const ME_EX=EX['me-states.json'].E_план_активен_1_в_работе_1_новая;
+  const KB_EX=EX['knowledge-articles.json'].articles;
+  const REC1=EX['recommendation-new.json'];
+  const REC2=EX['recommendation-not-fit.json'];
+  const PLAN_NEW=EX['plan-new.json'];
+  const PORT_EX=EX['portrait-ready.json'];
+  const DYN_EX=EX['dynamics-latest.json'];
+
+  const AGE_UI={under_6m:'до 6 месяцев','6_12m':'6–12 месяцев','1_3y':'1–3 года','3_7y':'3–7 лет',over_7y:'старше 7 лет',unknown:'не знаю точно'};
+  const SEX_UI={male:'мальчик',female:'девочка'};
+  const ORIGIN_UI={shelter:'из приюта',foster:'с передержки',street:'с улицы',previous_owner:'от прежних хозяев',breeder:'от заводчика',other:'другое'};
+  const FIRST_UI={yes:'да',had_before:'нет, раньше были собаки',have_other_dogs:'нет, сейчас в доме есть и другие собаки'};
+  const BREED_UI={mixed:'метис',purebred:'породистая'};
+
+  const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+  const txt=t=>$$('#app a,#app button').find(e=>e.textContent.trim().includes(t)&&e.offsetParent);
+  let step=0;
+  const ok=(c,m)=>{
+    step++;
+    const hScroll=document.documentElement.scrollWidth>window.innerWidth+1;
+    if(!c)log.push(`!! [шаг ${step}] ${m} (route=${P.cur()})`);
+    else if(hScroll)log.push(`!! [шаг ${step}] горизонтальный скролл (${document.documentElement.scrollWidth} > ${window.innerWidth}) на ${m}`);
+    else log.push(`ok [${step}] ${m}`);
+  };
+  const click=async(t,ms=60)=>{
+    const e=typeof t==='string'?txt(t):t;
+    if(!e){step++;log.push(`!! [шаг ${step}] нет кнопки «${t}» (route=${P.cur()})`);return false}
+    e.click(); await wait(ms); return true;
+  };
   const setv=(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))};
   const nav=()=>$$('#app .nv a').map(a=>a.textContent.trim()[0]+(a.classList.contains('on')?'*':a.classList.contains('off')?'-':'')).join(' ');
-  const ok=(c,m)=>log.push((c?'ok ':'!! ')+m);
   const all=()=>$('#app').textContent;
-  const noFuture=m=>ok(!/шаг \d+ из \d+/i.test(all())&&!/из 5\b/.test(all()),m+': нет номера шага и общего числа шагов');
-  const result=async(sel,cm)=>{await click($('#app [data-a=result]')||$('#app [data-a=nofit]'),380);
-    const c=$(`#app .r-rc[data-s=${sel}]`);if(c.classList.contains('dis'))return false;c.click();await wait(30);
-    if(cm)setv($('#app #rs-cm'),cm);await click($('#app [data-a=save]'),900);return true};
+  const noFuture=m=>ok(!/шаг \d+ из \d+/i.test(all())&&!/рекомендация \d+ из \d+/i.test(all()),m+': нет номера шага и общего числа шагов');
+  const result=async(sel,cm)=>{
+    await click($('#app [data-a=result]')||$('#app [data-a=nofit]'),380);
+    const c=$(`#app .r-rc[data-s=${sel}]`); if(!c||c.classList.contains('dis'))return false;
+    c.click(); await wait(30);
+    if(cm)setv($('#app #rs-cm'),cm);
+    await click($('#app [data-a=save]'),900);
+    return true;
+  };
   try{
-  P.preset(0);await wait(30);
-  await click('Войти');const lg=$$('#app input').filter(i=>i.type!=='checkbox');setv(lg[0],'polina');setv(lg[1],'123');$('#app input[type=checkbox]').click();await wait(30);
-  await click('Войти',1000);ok(P.cur()==='s3'&&/Привет/.test(all()),'вход → главная A ['+nav()+']');
-  ok(!!$('#app .r-sc.lk'),'A: план и чат закрыты плитками');
-  await click('Заполнить профиль');ok(P.cur()==='s4','карточка шага → форма профиля');
-  ok($('#app form .b1.w').disabled&&!$('#app form .et'),'профиль: «Готово» неактивна на пустой форме, подсказок об ошибках нет');
-  setv($('#app form input[type=text],#app form input:not([type])'),'Джесси');
-  const pick=async v=>{const l=$$('#app form label').find(e=>e.textContent.trim()===v);if(!l)log.push('!! нет '+v);else{l.click();await wait(15)}};
-  await pick('6–12 месяцев');await pick('девочка');
-  const d=$$('#app form input').filter(i=>!['radio','checkbox'].includes(i.type))[1];d.click();await wait(30);$('#app .dp-n').click();await wait(30);$$('#app .dp-d:not([disabled])')[4].click();await wait(30);
-  await pick('из приюта');ok($('#app form .b1.w').disabled,'профиль: «Готово» неактивна, пока не заполнено последнее поле');
-  await pick('нет, раньше были собаки');ok(!$('#app form .b1.w').disabled,'профиль: всё заполнено — «Готово» активна');
-  await click('Готово',1200);ok(P.cur()==='s3'&&/Получить план/.test(all())&&/Джесси/i.test($('#app .r-day').textContent),'главная B с кличкой ['+nav()+']');
-  await click($$('#app .nv a')[1]);ok(P.cur()==='s4b'&&!/Портрет/.test(all())&&/Первая собака/.test(all()),'профиль до анкеты: данные формы, портрета нет');
-  await click($('#app .hd .ic'));await click('Получить план');await click('Заполнить анкету');
-  // «Введение»: обязательны все пункты, кроме текста об условиях жизни; «Далее» неактивна, пока они не заполнены
-  ok(!!$('#app .ft .b0')&&$('#app .ft .b0').disabled&&!$('#app form .et'),'«Введение»: на пустой форме «Далее» неактивна, подсказок об ошибках нет');
-  setv($('#app form input.in'),'3');for(const fs of $$('#app form fieldset')){fs.querySelector('label.cx').click();await wait(10)}
-  await click($$('#app form label.cx').find(l=>l.textContent.trim()==='метис'),20);
-  const kg=$$('#app .fl').find(f=>/вес/i.test(f.textContent)).querySelector('input'),cm=$$('#app .fl').find(f=>/рост/i.test(f.textContent)).querySelector('input');setv(kg,'25');setv(cm,'52');
-  ok(!!$('#app .ft .b1')&&!$('#app .ft .b1').disabled&&!$('#app form textarea').value,'«Введение»: обязательные заполнены, текст об условиях жизни пуст — «Далее» активна');
-  setv(cm,'');ok(!!$('#app .ft .b0'),'«Введение»: стёрли рост — «Далее» снова неактивна');setv(cm,'52');
-  await click('Далее');ok(P.cur()==='aq:pb:1','«Введение» заполнено → перебивка 1');
-  // вопросы: «Далее» нет, выбор варианта сам ведёт дальше
-  const PICK=340,fw=()=>$('#app .ft .fw'),back=()=>$('#app .ft .b2:not(.fw)');let g=0,n=0;
-  while(!/^s8|^s3/.test(P.cur())&&g++<200){const c=P.cur();
-    if(c==='aq:q:1'){ok(!$('#app .ft .b1,#app .ft .b0')&&fw().hidden&&!!back(),'вопрос без ответа: внизу только «Назад», кнопок «Далее» и «Вперёд» нет')}
-    if(c==='aq:q:7'){ // вернуться на три шага назад, пройти вперёд, поменять ответ
-      for(let k=0;k<3;k++)await click(back(),20);
-      ok(P.cur()==='aq:q:4'&&$('#app .op.on')?.dataset.v==='1'&&!fw().hidden&&P.st.pos==='aq:q:7','три шага назад: ответ на месте, появилась «Вперёд», место в анкете не потеряно');
-      await click(fw(),20);ok(P.cur()==='aq:q:5'&&$('#app .op.on')?.dataset.v==='1','«Вперёд» ведёт дальше, ответ не меняется');
-      $$('#app .op')[3].click();await wait(PICK);ok(P.cur()==='aq:q:6'&&P.st.ans[5]==='3'&&P.st.ans[6]==='1','другой вариант у пройденного вопроса: ответ заменён, перешли к следующему');
-      await click($('#app .hd .cl'),60);ok(P.cur()==='s3'&&/Вопрос 7 из 42/.test(all()),'«×» с пройденного вопроса: на главной самый дальний вопрос');
-      await click('Продолжить анкету',60);ok(P.cur()==='aq:q:7'&&fw().hidden,'«Продолжить анкету» → первый вопрос без ответа')}
-    if(c.startsWith('aq:q:')){n++;$$('#app .op')[1].click();await wait(40);if(n===1)ok(P.cur()===c&&$('#app .op.on')?.dataset.v==='1','выбранный вариант успевает подсветиться');await wait(PICK-40);continue}
-    if(c==='aq:pb:8')ok(/Собрать портрет/.test($('#app .ft .b1').textContent),'последняя перебивка: «Собрать портрет»');await click($('#app .ft .b1'),12)}
-  ok(n===42&&P.cur()==='s8'&&Object.keys(P.st.ans).length===42,'анкета 42 вопроса → сборка портрета');
-  await wait(2300);ok(/готов/i.test(all()),'портрет готов');
-  await click('Посмотреть портрет');ok(P.cur()==='s4b'&&/Портрет/.test(all())&&/Рост в холке/.test(all())&&/25 кг/.test(all()),'профиль обогатился: портрет, вес, рост');
-  await click($('#app .hd .ic'));ok(P.cur()==='s3'&&!!$('#app .r-cur [data-r=rec]'),'назад из профиля → главная E ['+nav()+']');noFuture('главная E');
-  await click($$('#app .nv a')[2]);ok(P.cur()==='pl'&&/Неделя 1/.test(all())&&!/Пройденные/.test(all()),'план: первая рекомендация, пройденных нет');noFuture('план');
-  ok($$('#app .r-cur').length===1&&!/Создайте безопасное место/.test(all()),'будущих рекомендаций не видно');
-  // рекомендация 1: в работу, галочки, «Помогла»
-  await click('Посмотреть рекомендацию');ok(P.cur()==='rec'&&/Новая/.test($('#rc-chip').textContent),'рекомендация 1 «Новая»');
-  $$('#app .r-it')[0].click();await wait(20);ok(/Отмечено 0 из 20/.test(all())&&!$('#app .r-it.on')&&/Проверьте/.test($('#app .r-it').textContent+all()),'в «Новой» пункты видны, но не отмечаются');
-  ok(/Возьмите в работу/.test($('#rc-pn .cap').textContent)&&getComputedStyle($('#app .r-bx'),'::after').content!=='none','в «Новой» вместо боксов точки, над кнопкой подсказка «Возьмите в работу»');
-  await click('Беру в работу');ok(/В работе/.test($('#rc-chip').textContent)&&$('#app [data-a=result]').className==='b2'&&/Завершить рекомендацию/.test($('#rc-pn').textContent)&&/Отмечайте пункты/.test($('#rc-pn .cap').textContent),'взяли в работу: кнопка «Завершить рекомендацию» спокойная, пока отмечено не всё');
-  $$('#app .r-it')[0].click();$$('#app .r-it')[1].click();$$('#app .r-it')[0].click();await wait(20);ok(/Отмечено 1 из 20/.test(all()),'в работе отметки ставятся и снимаются');
-  await click($('#app .hd .ic'));await click('Открыть');ok(/Отмечено 1 из 20/.test(all()),'отметки сохраняются между экранами');
-  ok(await result('helped','Убрали провода'),'результат «Помогла» сохранён');
-  ok(/Открыли следующую рекомендацию/.test(all())&&/Создайте безопасное место/.test($('#app .r-next').textContent),'подтверждение с карточкой следующей');
-  await click('К плану',700);ok(P.cur()==='pl'&&/Пройденные/.test(all())&&/Неделя 2/.test(all()),'план: шаг 2, пройденная в списке');
-  ok($('#app .r-cur').offsetHeight>=$('#app .r-cur').scrollHeight-1&&!!$('#app .r-cur .b1')?.offsetParent,'карточка новой рекомендации показана целиком');
-  ok($$('#app .r-st.work').length===0,'в работе нет ни одной рекомендации');
-  // рекомендация 2: «Не подходит нам»
-  await click('Посмотреть рекомендацию');await click($('#app [data-a=nofit]'),380);
-  ok($('#app .r-rc.on')?.dataset.s==='notfit'&&/Это первая/.test(all()),'«Не подходит нам» → шторка с выбранным «Не подошла» и предупреждением о лимите');
-  ok($$('#app .r-rc').length===1&&!$('#app .r-bs .r-acc')&&$('#app .r-bs .ttl').textContent==='Не подходит нам','в этой шторке только «Не подошла»: остальных вариантов и критериев нет');
-  setv($('#app #rs-cm'),'нет места');await click($('#app [data-a=save]'),900);ok(/Так бывает/.test(all())&&/передали ваш комментарий/.test(all()),'спокойное подтверждение с комментарием');
-  await click('Открыть',80);ok(P.cur()==='rec'&&/Дозируйте стресс/.test(all()),'«Открыть» → рекомендация 3');
-  // рекомендация 3: вторая «Не подошла» → лимит
-  await click($('#app [data-a=nofit]'),380);ok(/Это вторая/.test(all()),'второй раз: предупреждение «последняя»');await click($('#app [data-a=save]'),900);await click('К плану',80);
-  ok(P.st.plan.used===2&&/Две рекомендации вы уже отложили/.test(all()),'лимит исчерпан: подсказка на карточке плана');
-  ok($$('#app .r-pd.notfit').length===2&&/Можно вернуться/.test(all()),'две отложенные, «Можно вернуться»');
-  await click('Посмотреть рекомендацию');ok(!$('#app [data-a=nofit]')&&/Две рекомендации/.test($('#rc-pn').textContent),'рекомендация 4: ссылки «Не подходит нам» нет');
-  await click('Беру в работу');await click($('#app [data-a=result]'),380);ok($('#app .r-rc[data-s=notfit]').classList.contains('dis'),'в шторке «Не подошла» недоступна');
-  await click($('#app .r-x'),80);ok(!$('#app .r-bs'),'шторка закрывается крестиком');
-  // к отложенной вернуться нельзя, пока текущая в работе
-  await click($('#app .hd .ic'));ok(!/Можно вернуться/.test(all()),'текущая в работе: «Можно вернуться» скрыто');
-  await click($('#app .r-pd.notfit'));ok(!!$('#rc-pn button[disabled]')&&/Сначала завершите текущую/.test(all()),'у отложенной кнопка неактивна');
-  await click($('#app .hd .ic'));await click('Открыть');ok(await result('partial'),'рекомендация 4 «Помогла частично»');await click('К плану',80);
-  // выход 1: вернуться к отложенной
-  await click($('#app .r-pd.notfit'));await click('Попробовать ещё раз');ok(/В работе/.test($('#rc-chip').textContent)&&!!$('#app [data-a=again]'),'вернули отложенную: «В работе», есть «Отложить снова»');
-  await click($('#app .hd .ic'));ok(/Следующая рекомендация ждёт/.test(all())&&$$('#app .r-st.work').length===1,'план: возвращённая в работе, следующая ждёт; в работе одна');
-  await click('Открыть');await click($('#app [data-a=again]'),80);ok(P.cur()==='pl'&&P.st.plan.used===2&&$$('#app .r-pd.notfit').length===2,'«Отложить снова» не тратит лимит');
-  await click($('#app .r-pd.notfit'));await click('Попробовать ещё раз');ok(await result('helped'),'возвращённая «Помогла»');
-  ok(/Возвращаемся к текущей рекомендации/.test(all()),'подтверждение после возвращённой');await click('Открыть',80);
-  // рекомендация 5: последняя → S14
-  ok(/Грызть, рвать/.test(all()),'рекомендация 5');await click('Беру в работу');ok(await result('helped'),'последняя «Помогла»');
-  ok(P.cur()==='s14'&&/Вы прошли/i.test(all()),'маршрут пройден');await wait(900);
-  ok($$('#app .r-sum b').map(b=>b.textContent).join(',')==='3,1,1','сводка 3 · 1 · 1');
-  await click('К плану');ok(/Вы прошли все шаги/i.test(all())&&$$('#app .r-pd').length===5,'план: итог и пять пройденных');
-  // изменить результат у пройденной
-  await click($('#app .r-pd.partial'));await click($('#app [data-a=result]'),380);$('#app .r-rc[data-s=helped]').click();await wait(20);await click($('#app [data-a=save]'),900);
-  ok(!$('#app .r-bs')&&/Помогла$/.test($('#rc-chip').textContent.trim()),'изменили результат: шторка закрылась, чип сменился');
-  await click($('#app .hd .ic'));await click($$('#app .nv a')[0]);ok(/Все шаги пройдены/.test(all()),'главная F ['+nav()+']');
-  // после маршрута вернуться к отложенной
-  await click($('#app [data-r=plan]'));await click($('#app .r-pd.notfit'));await click('Попробовать ещё раз');await click($('#app .hd .ic'));
-  ok($$('#app .r-cur').length===1&&/Вы прошли все шаги/i.test(all()),'маршрут пройден + вернулись к отложенной: карточка в работе и итог');
-  await click($$('#app .nv a')[3]);ok(P.cur()==='chat','чат');
-  // кличка и род берутся из профиля, а не из примера
-  P.st.draft.name='Барсик';P.st.draft.sex='мальчик';P.go('s8',{back:true});await wait(60);
-  ok(/Портрет Барсика/i.test(all())&&!/Джесси/i.test(all()),'S8: «Портрет Барсика готов»');
-  P.go('s3',{back:true});await wait(60);ok(/Барсик/i.test($('#app .r-day').textContent)&&/Портрет Барсика/.test(all())&&!/Джесси/i.test(all()),'главная: кличка из профиля во всех подписях');
-  P.go('s4b',{back:true});await wait(60);ok(/Кто он[^а]/.test(all())&&/Барсик — метис, ему/.test(all())&&!/Джесси/i.test(all()),'профиль: портрет в мужском роде с кличкой из профиля');
-  }catch(e){log.push('EXC '+e.stack.split('\n').slice(0,3).join(' '))}
+    // 1. Приветствие -> OTP почта (email из me-states.json) -> OTP код -> ошибка E2 -> 3 экрана поддержки -> Главная
+    P.preset(0); await wait(40);
+    await click('Войти');
+    ok(P.cur()==='s2'&&!!$('#app .hd [aria-label="Назад"]')&&$('#app .b0').disabled,'S2a: есть возврат «Назад» и неактивная кнопка до ввода');
+    setv($('#app #l1'),ME_EX.email);
+    $('#app #c1').click(); await wait(30);
+    ok(!$('#app .b1').disabled,`S2a: почта (${ME_EX.email}) и согласие заполнены — «Получить код» активна`);
+    await click('Получить код',800);
+    ok(P.cur()==='s2c'&&all().includes(ME_EX.email),'S2b: экран ввода 6-значного кода из письма');
+    const boxes=$$('#app .r-otp-c');
+    '000000'.split('').forEach((d,i)=>setv(boxes[i],d));
+    await wait(250);
+    ok(/Код не подошёл/.test(all())&&boxes[0].classList.contains('er'),'S2b: неверный код 000000 показывает ошибку E2 и выделяет ячейки');
+    '482910'.split('').forEach((d,i)=>setv(boxes[i],d));
+    await wait(900);
+    ok(P.cur()==='onb:1'&&/У собаки есть дом/i.test(all()),'после первой регистрации открывается экран поддержки 1/3');
+    await click('Далее');
+    ok(P.cur()==='onb:2'&&/Тревожиться — нормально/i.test(all()),'экран поддержки 2/3');
+    await click('Далее');
+    ok(P.cur()==='onb:3'&&/Маленькими шагами/i.test(all()),'экран поддержки 3/3');
+    await click('Начать');
+    ok(P.cur()==='s3'&&/Привет/.test(all())&&$$('#app .nv a').length===5,'кнопка «Начать» ведёт на Главную A с 5 вкладками ['+nav()+']');
+
+    // 2. Раздел «Полезное» — проверка числа и заголовка статьи из api/examples/knowledge-articles.json
+    await click('Полезное');
+    ok(P.cur()==='kb'&&$$('#app .r-artc').length===KB_EX.length&&all().includes(KB_EX[0].title),`«Полезное» открыто сразу после входа, ровно ${KB_EX.length} статьи из knowledge-articles.json`);
+    await click(KB_EX[0].title);
+    ok(P.cur()==='kba'&&!/Заполнить профиль/.test(all()),'статья «Полезного» чистая, без лишних кнопок');
+    await click($('#app .hd [aria-label="Назад"]'));
+    ok(P.cur()==='kb','возврат «Назад» из статьи в «Полезное»');
+    await click($$('#app .nv a')[0]);
+    await click('Заполнить профиль');
+    ok(P.cur()==='s4','переход с Главной к форме профиля S4');
+
+    // 3. Заполнение профиля значениями из api/examples/profile.json
+    ok($('#app form .b1.w').disabled&&!$('#app form .et'),'профиль: «Готово» неактивна на пустой форме');
+    setv($('#app #f-name'),PROF.name);
+    const pick=async v=>{const l=$$('#app form label').find(e=>e.textContent.trim()===v);if(!l){step++;log.push(`!! [шаг ${step}] нет чипа «${v}»`)}else{l.click();await wait(15)}};
+    await pick(AGE_UI[PROF.age]); await pick(SEX_UI[PROF.sex]);
+    $('#app #f-date').click(); await wait(40); $('#app .dp-n').click(); await wait(30); $$('#app .dp-d:not([disabled])')[4].click(); await wait(30);
+    await pick(ORIGIN_UI[PROF.origin]); await pick(FIRST_UI[PROF.first_dog]);
+    ok(!$('#app form .b1.w').disabled,'профиль: все 6 полей из profile.json заполнены — «Готово» активна');
+    await click('Готово',1100);
+    ok(P.cur()==='s3'&&/Получить план/.test(all())&&new RegExp(PROF.name,'i').test($('#app .r-day').textContent),`главная B с кличкой ${PROF.name} и открытыми вкладками [`+nav()+']');
+
+    // 4. Первичная анкета C-BARQ (Введение с данными из profile.json + 42 вопроса)
+    await click('Получить план'); await click('Заполнить анкету');
+    setv($('#app form input.in'),'3');
+    for(const fs of $$('#app form fieldset')){fs.querySelector('label.cx').click();await wait(10)}
+    await click($$('#app form label.cx').find(l=>l.textContent.trim()===BREED_UI[PROF.breed]),20);
+    const kg=$$('#app .fl').find(f=>/вес/i.test(f.textContent)).querySelector('input'), cm=$$('#app .fl').find(f=>/рост/i.test(f.textContent)).querySelector('input');
+    setv(kg,String(PROF.weight_kg)); setv(cm,String(PROF.height_cm));
+    await click('Далее');
+    ok(P.cur()==='aq:pb:1'&&/Бытовые детали/.test(all())&&!!$('#app .ft .b2'),'перебивка 1 содержит поддерживающий текст и кнопку «Назад»');
+    const PICK=310, fw=()=>$('#app .ft .fw'), back=()=>$('#app .ft .b2:not(.fw)');
+    let g=0, n=0, backChecked=false;
+    while(!/^s8|^s3/.test(P.cur())&&g++<200){
+      const c=P.cur();
+      if(c==='aq:q:7'&&!backChecked){
+        backChecked=true;
+        for(let k=0;k<2;k++)await click(back(),20);
+        ok(P.cur()==='aq:q:5'&&!fw().hidden&&P.st.pos==='aq:q:7','возврат назад сохраняет дальнюю позицию');
+        await click(fw(),20); await click(fw(),20); continue;
+      }
+      if(c.startsWith('aq:q:')){n++;$$('#app .op')[3].click();await wait(PICK);continue}
+      await click($('#app .ft .b1'),15);
+    }
+    ok(n===42&&P.cur()==='s8','42 вопроса C-BARQ → сборка портрета');
+    await wait(1900); ok(/готов/i.test(all()),'портрет готов');
+
+    // Проверка 4 рубрик портрета в S4b против portrait-ready.json
+    await click('Перейти к плану');
+    ok(P.cur()==='pl'&&$$('#app .r-cur').length===PLAN_NEW.active.length&&!$('#app .r-cur .r-cat'),`план: сразу ${PLAN_NEW.active.length} активные карточки как в plan-new.json (без чипа категории)`); noFuture('план');
+
+    // 5. 6-блочная карточка S12 (проверка по recommendation-new.json)
+    await click($$('#app .r-cur button,#app .r-cur a')[0]);
+    ok(P.cur()==='rec'&&all().includes(REC1.title)&&/Почему важно/.test(all())&&/Описание/.test(all())&&/Чек-лист/.test(all())&&/Критерии выполнения/.test(all())&&(REC1.timeline===null?!(/Ориентиры по срокам/.test(all())):true)&&all().includes(`Отмечено 0 из ${REC1.total}`),`S12 (${REC1.id}): заголовок, 6 блоков без timeline и плоский чек-лист 0 из ${REC1.total} по recommendation-new.json`);
+    await click($('#app [data-a=nofit]'),300);
+    ok(!!$('#app .r-bs'),'открыта шторка «Не подходит нам»');
+    await click($('#app .r-x'),80);
+    ok(!$('#app .r-bs'),'крестик .r-x корректно закрывает шторку');
+    await click('Беру в работу');
+    $$('#app label.r-it[data-k]')[0].click(); await wait(20);
+    ok(all().includes(`Отмечено 1 из ${REC1.total}`),`отметка пункта чек-листа увеличивает счётчик 1 из ${REC1.total}`);
+
+    // Переход в ИИ-чат из шапки S12 (с кнопкой «Назад» и предзаполнением)
+    await click($('#app [data-a="ask-chat"]'),80);
+    ok(P.cur()==='chat'&&!!$('#app .hd [aria-label="Назад"]')&&$('#app .ta').value.includes(REC1.title),'S12 → Чат: есть кнопка «Назад» и предзаполненный заголовок рекомендации');
+    await click($('#app .hd [aria-label="Назад"]'),60);
+    ok(P.cur()==='rec','возврат «Назад» из Чата обратно в S12');
+
+    // ИИ-чат через нижнее меню (без кнопки «Назад»)
+    P.go('chat',{tab:true}); await wait(40);
+    ok(P.cur()==='chat'&&!$('#app .r-ch-q')&&!$('#app .hd [aria-label="Назад"]'),'ИИ-чат через вкладку: нет чипов-стартеров и лишней кнопки «Назад»');
+    setv($('#app .ta'),'Собака скулит одна');
+    await click($('#app .sn'),1100);
+    ok($$('#app .ma .r-md ul li').length>=2&&$$('#app .r-ico').length===3,'ответ ассистента со списком шагов и кнопками оценки 44×44 px');
+
+    // Единая плашка «План адаптации» на Главной (счётчики по me-states.json E)
+    await click($$('#app .nv a')[0],60);
+    ok(P.cur()==='s3'&&/План адаптации/.test(all())&&all().includes(`В работе: ${ME_EX.plan_active_counts.in_progress}`)&&all().includes(`Новые: ${ME_EX.plan_active_counts.new}`),'Главная E: единая плашка «План адаптации» совпадает с me-states.json');
+    await click('Открыть план',60);
+    await click($$('#app .r-cur button,#app .r-cur a')[0],60);
+    ok(await result('helped','Убрали лишнее'),'рекомендация 1 завершена «Помогла»');
+
+    // 6. Рекомендация 2 (с опциональным блоком «Ориентиры по срокам» по recommendation-not-fit.json) и лимит not_fit_left
+    await click('К плану',60);
+    ok(P.cur()==='pl'&&$$('#app .r-cur').length===2&&/Пройденные \(1\)/.test(all()),'после завершения r1 подтянулась следующая и «Пройденные (1)» свёрнуты');
+    await click($$('#app .r-cur button,#app .r-cur a')[0],60);
+    ok(P.cur()==='rec'&&all().includes(REC2.title)&&(REC2.timeline?/Ориентиры по срокам/.test(all()):true),`S12 (${REC2.id}): заголовок и опциональный блок «Ориентиры по срокам» по recommendation-not-fit.json`);
+    await click($('#app [data-a=nofit]'),380);
+    ok(/В месяц можно отложить не более двух/.test(all()),'первый пропуск за месяц: подсказка о месячном лимите');
+    await click($('#app [data-a=save]'),900); await click('Открыть',60);
+    await click($('#app [data-a=nofit]'),380);
+    ok(/вторая отложенная рекомендация за месяц/.test(all()),'второй пропуск за месяц');
+    await click($('#app [data-a=save]'),900); await click('К плану',60);
+    await click($('#app [data-a="toggle-passed"]'),60);
+    ok(P.st.plan.used===PLAN_NEW.not_fit_left&&!!$('#app [data-pflt=notfit]'),`лимит ${PLAN_NEW.not_fit_left}/месяц исчерпан + раскрыт блок «Пройденные» с фильтром «Отложенные»`);
+
+    // 7. Повторный замер -> S14 -> S5r -> Синие «Итоги месяца» (0–4, до 3 доменов по dynamics-latest.json) -> pay -> wip
+    P.st.recheck='due'; P.go('s3',{back:true}); await wait(40);
+    ok(/Прошёл месяц|Месяц вместе/i.test(all()),'главная через 30 дней приглашает пройти повторный замер');
+    await click($('#app [data-a="go-recheck"]')||txt('Пройти повторный замер')||txt('Сравнить прогресс'),60);
+    if(P.cur()==='s14'){
+      ok(/Прошёл месяц/.test(all()),'S14 «Прошёл месяц» открыт со сводкой оценённых рекомендаций');
+      await click('Пройти повторный замер',60);
+    }
+    ok(P.cur()==='s5r'&&/около 7 минут/.test(all()),'S5r: экран входа в повторный замер');
+    await click('Начать замер',60);
+    ok(P.cur()==='aq:rv'&&/Что изменилось/.test(all()),'aq:rv: короткая сверка за месяц');
+    await click('Далее',60);
+    let g2=0;
+    while(P.cur()!=='s8d'&&P.cur()!=='s8c'&&g2++<200){
+      if(P.cur().startsWith('aq:q:')){$$('#app .op')[1].click();await wait(PICK);continue}
+      if(P.cur()==='aq:pb:8')ok(/Посмотреть итоги/i.test($('#app .ft .b1').textContent),'финал повторной анкеты ведёт к итогам месяца');
+      await click($('#app .ft .b1'),15);
+    }
+    const dRows=$$('#app .r-dscore').length;
+    ok(P.cur()==='s8d'&&$('#app .ph').classList.contains('g')&&/Итоги месяца/.test(all())&&dRows>=1&&dRows<=DYN_EX.changes.length&&/\/ 4/.test(all())&&P.st.plan.used===0,`S8d: синий экран «Итоги месяца», шкала 0–4, <= ${DYN_EX.changes.length} доменов (${dRows}), лимит сброшен в 0`);
+    await click('Продолжить поддержку',60);
+    ok(P.cur()==='pay'&&$$('#app .r-tariff').length===3,'pay: экран выбора периода с 3 равнозначными тарифами');
+    await click($$('#app .r-tariff')[1],60);
+    ok(P.cur()==='wip'&&/Сервис в разработке/.test(all()),'wip: заглушка «Сервис в разработке» после выбора тарифа');
+    await click('Вернуться к пройденному плану',60);
+    ok(P.cur()==='pl','возврат из wip к пройденному плану');
+
+    // 8. Вкладка Профиль: сверка 4 рубрик портрета с portrait-ready.json + шторка подтверждения выхода
+    await click($$('#app .nv a')[1],60);
+    const has4Rubrics=PORT_EX.blocks.every(b=>all().includes(b.title));
+    ok(P.cur()==='s4b'&&has4Rubrics,`S4b: все ${PORT_EX.blocks.length} рубрики портрета совпадают с portrait-ready.json`);
+    await click($('#app [data-a="logout"]'),80);
+    ok(!!$('#app .r-bs')&&/Выйти из аккаунта\?/.test(all()),'S4b: нажатие «Выйти» открывает шторку подтверждения');
+    await click($('#app [data-a="confirm-logout"]'),80);
+    ok(P.cur()==='s2'&&!P.st.loggedIn,'подтверждение выхода сбрасывает сессию и возвращает на S2a');
+  }catch(e){step++;log.push(`!! [шаг ${step}] EXC ${e.stack.split('\n').slice(0,3).join(' ')}`)}
   return log.join('\n');
 };

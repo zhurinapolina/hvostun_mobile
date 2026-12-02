@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Хвостун · Варианты статусов на цветных карточках</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oswald:wght@600;700&display=swap">
+<style>
+:root {
+  --canvas: #ecebe5;
+  --blue: #3352a3;
+  --navy: #24397a;
+  --lime: #e3f4a2;
+  --sky: #cfe8f8;
+  --lilac: #dedaf7;
+  --cream: #fbf6ec;
+  --sky-on-blue: #a9d8f5;
+  --surface: #ffffff;
+  --ink: #1b2440;
+  --sub: #59617f;
+  --sub2: #48506e;
+  --sh-card: 0 1px 2px rgba(27,36,64,.06), 0 6px 14px -6px rgba(27,36,64,.16);
+  --sh-chip: 0 1px 2px rgba(27,36,64,.06), 0 3px 8px -4px rgba(27,36,64,.14);
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px; background: var(--canvas); color: var(--ink); font-family: Onest, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1 { margin: 0 0 8px; font-family: Oswald, sans-serif; font-size: 36px; line-height: 1.1; text-transform: uppercase; color: var(--navy); }
+.lead { margin: 0 0 24px; font-size: 16px; color: var(--sub); max-width: 780px; line-height: 1.5; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; }
+.panel { background: var(--surface); border-radius: 24px; padding: 24px; box-shadow: var(--sh-card); display: flex; flex-direction: column; gap: 16px; }
+.tag { align-self: flex-start; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--cream); color: var(--navy); }
+.tag.rec { background: var(--lime); }
+.panel h2 { margin: 0; font-size: 20px; line-height: 1.25; }
+.panel p.desc { margin: 0; font-size: 14px; line-height: 1.45; color: var(--sub); }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--c); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.card .t { font-size: 16px; line-height: 1.35; font-weight: 600; color: var(--ink); }
+.card .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Базовая капсула статуса */
+.st { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; }
+.st svg { flex: none; }
+
+/* Вариант 1: белая капсула + тёмно-синий акцент «В работе» */
+.v1 .st { background: var(--surface); box-shadow: var(--sh-chip); }
+.v1 .st.new { color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--blue); }
+.v1 .st.work { background: var(--navy); color: var(--cream); box-shadow: none; }
+.v1 .st.helped { color: var(--navy); }
+.v1 .st.partial { color: var(--ink); }
+.v1 .st.notfit { color: var(--sub); }
+
+/* Вариант 2: все 5 в одинаковой белой капсуле */
+.v2 .st { background: var(--surface); box-shadow: var(--sh-chip); color: var(--ink); }
+.v2 .st.new { color: var(--navy); }
+.v2 .st.work { color: var(--blue); }
+.v2 .st.helped { color: var(--navy); }
+.v2 .st.partial { color: var(--ink); }
+.v2 .st.notfit { color: var(--sub); }
+
+/* Вариант 3: без капсулы — чистый текст + иконка */
+.v3 .st { background: transparent; padding: 0; height: 24px; box-shadow: none; }
+.v3 .st.new { color: var(--navy); }
+.v3 .st.work { color: var(--blue); }
+.v3 .st.helped { color: var(--navy); }
+.v3 .st.partial { color: var(--ink); }
+.v3 .st.notfit { color: var(--sub2); }
+</style>
+</head>
+<body>
+<h1>Цвет статуса на цветных карточках</h1>
+<p class="lead">Все 5 статусов показаны на реальных цветах категорий (<code>--sky</code>, <code>--lime</code>, <code>--lilac</code>, <code>--cream</code>, <code>--sky-on-blue</code>). Только цвета дизайн-системы, контраст везде ≥ 5.6:1.</p>
+
+<div class="cols">
+
+  <!-- Вариант 1 -->
+  <section class="panel v1">
+    <span class="tag rec">Вариант 1 · Рекомендуемый</span>
+    <h2>Белая капсула + акцент «В работе»</h2>
+    <p class="desc">«В работе» — тёмно-синяя капсула (<code>--navy</code> / <code>--cream</code>, 10.1:1): сразу виден активный шаг. Остальные — на белом <code>#fff</code> с иконкой, не спорят с фоном любой категории.</p>
+    <div class="stack">
+      <div class="card" style="--c:var(--sky)"><span class="t">Проверьте, готов ли дом</span><div class="row"><span class="st new"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="5"/></svg>Новая</span></div></div>
+      <div class="card" style="--c:var(--lime)"><span class="t">Начинайте прогулки с короткого знакомого маршрута</span><div class="row"><span class="st work"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5"/></svg>В работе</span></div></div>
+      <div class="card" style="--c:var(--lilac)"><span class="t">Обустройте спокойное и безопасное место для отдыха</span><div class="row"><span class="st helped"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Помогла</span></div></div>
+      <div class="card" style="--c:var(--cream)"><span class="t">Дозируйте новые впечатления и нагрузку</span><div class="row"><span class="st partial"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>Помогла частично</span></div></div>
+      <div class="card" style="--c:var(--sky-on-blue)"><span class="t">Спокойно расходитесь со встречными</span><div class="row"><span class="st notfit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6v12M15 6v12"/></svg>Не подошла</span></div></div>
+    </div>
+  </section>
+
+  <!-- Вариант 2 -->
+  <section class="panel v2">
+    <span class="tag">Вариант 2</span>
+    <h2>Все 5 в белой капсуле</h2>
+    <p class="desc">Все статусы — белые капсулы <code>#fff</code> с мягкой тенью ДС. Различаются иконкой и оттенком текста (<code>--blue</code> / <code>--navy</code> / <code>--ink</code> / <code>--sub</code>). Максимально спокойно.</p>
+    <div class="stack">
+      <div class="card" style="--c:var(--sky)"><span class="t">Проверьте, готов ли дом</span><div class="row"><span class="st new"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="5"/></svg>Новая</span></div></div>
+      <div class="card" style="--c:var(--lime)"><span class="t">Начинайте прогулки с короткого знакомого маршрута</span><div class="row"><span class="st work"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5"/></svg>В работе</span></div></div>
+      <div class="card" style="--c:var(--lilac)"><span class="t">Обустройте спокойное и безопасное место для отдыха</span><div class="row"><span class="st helped"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Помогла</span></div></div>
+      <div class="card" style="--c:var(--cream)"><span class="t">Дозируйте новые впечатления и нагрузку</span><div class="row"><span class="st partial"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>Помогла частично</span></div></div>
+      <div class="card" style="--c:var(--sky-on-blue)"><span class="t">Спокойно расходитесь со встречными</span><div class="row"><span class="st notfit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6v12M15 6v12"/></svg>Не подошла</span></div></div>
+    </div>
+  </section>
+
+  <!-- Вариант 3 -->
+  <section class="panel v3">
+    <span class="tag">Вариант 3</span>
+    <h2>Без капсулы — текст + иконка</h2>
+    <p class="desc">Убираем «таблетку» целиком: статус — аккуратная строка <code>14/20</code> с иконкой прямо на фоне карточки. Меньше рамок и визуального шума.</p>
+    <div class="stack">
+      <div class="card" style="--c:var(--sky)"><span class="t">Проверьте, готов ли дом</span><div class="row"><span class="st new"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="5"/></svg>Новая</span></div></div>
+      <div class="card" style="--c:var(--lime)"><span class="t">Начинайте прогулки с короткого знакомого маршрута</span><div class="row"><span class="st work"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5"/></svg>В работе</span></div></div>
+      <div class="card" style="--c:var(--lilac)"><span class="t">Обустройте спокойное и безопасное место для отдыха</span><div class="row"><span class="st helped"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Помогла</span></div></div>
+      <div class="card" style="--c:var(--cream)"><span class="t">Дозируйте новые впечатления и нагрузку</span><div class="row"><span class="st partial"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>Помогла частично</span></div></div>
+      <div class="card" style="--c:var(--sky-on-blue)"><span class="t">Спокойно расходитесь со встречными</span><div class="row"><span class="st notfit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6v12M15 6v12"/></svg>Не подошла</span></div></div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>

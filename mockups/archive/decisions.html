@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Хвостун · Решения для этапа 2</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oswald:wght@600;700&display=swap">
+<style>
+:root{
+  --blue:#3352a3;--navy:#24397a;--lime:#e3f4a2;--sky:#cfe8f8;--lilac:#dedaf7;--mist:#e4f1fa;
+  --logo:#8cc8ee;--sky-on-blue:#a9d8f5;--cream:#fbf6ec;--ink:#1b2440;--sub:#59617f;--off:#a9adbf;--sunken:#f8f6f0;
+  --sh-chip:0 1px 2px rgba(27,36,64,.06),0 3px 8px -4px rgba(27,36,64,.16);
+  --sh-card:0 1px 2px rgba(27,36,64,.06),0 6px 14px -6px rgba(27,36,64,.18);
+}
+*{box-sizing:border-box}
+body{margin:0;padding:32px;background:#ecebe5;color:var(--ink);font-family:Onest,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1{margin:0 0 8px;font-size:28px}
+.lead{margin:0 0 32px;color:var(--sub);font-size:15px}
+.q{background:#fff;border-radius:24px;padding:24px;margin-bottom:24px;box-shadow:var(--sh-card)}
+.q h2{margin:0 0 4px;font-size:20px}
+.q .why{margin:0 0 20px;color:var(--sub);font-size:14px;line-height:1.45}
+.opts{display:flex;gap:24px;flex-wrap:wrap}
+.opt{flex:1;min-width:300px;border-radius:16px;padding:16px;background:#f6f5f1}
+.opt .tag{display:inline-block;padding:4px 10px;border-radius:999px;background:#fff;font-size:13px;font-weight:600;margin-bottom:12px}
+.opt.rec .tag{background:var(--lime);color:var(--navy)}
+.opt p.note{margin:12px 0 0;font-size:13px;line-height:1.45;color:var(--sub)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:8px}
+
+/* мини-экраны */
+.scr{width:260px;height:440px;border-radius:28px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.scr.blue{background:var(--blue);color:var(--cream)}
+.scr.white{background:#fff;box-shadow:0 0 0 1px rgba(27,36,64,.08)}
+.scr .in-wrap{flex:1;display:flex;flex-direction:column}
+.back{width:36px;height:36px;border-radius:999px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--ink);font-size:16px}
+.hero{font-family:Oswald,sans-serif;font-weight:700;text-transform:uppercase;color:var(--sky-on-blue);font-size:28px;line-height:1.1;margin:0}
+.body{font-size:13px;line-height:1.45;margin:0}
+.lbl{font-size:12px;font-weight:600}
+.fld{height:42px;border-radius:10px;background:var(--cream);color:var(--sub);display:flex;align-items:center;padding:0 12px;font-size:13px}
+.btn{height:42px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px}
+.guide{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed #ff5ab4}
+.ruler{position:absolute;background:rgba(255,90,180,.25);color:#b0006b;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+
+/* кнопки в натуральную величину */
+.field-n{width:280px;height:52px;border-radius:12px;background:#fff;box-shadow:var(--sh-chip);display:flex;align-items:center;padding:0 16px;color:var(--sub);font-size:16px}
+.btn-n{width:280px;height:52px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px;background:var(--blue);color:var(--cream)}
+.cap{font-size:12px;color:var(--sub)}
+
+/* шкала отступов */
+.stack{display:flex;flex-direction:column;background:#fff;border-radius:12px;padding:12px;width:280px}
+.blk{height:24px;border-radius:6px;background:var(--lilac);font-size:11px;display:flex;align-items:center;padding:0 8px;color:var(--navy)}
+.gap{display:flex;align-items:center;justify-content:flex-end;font-size:10px;font-weight:700;color:#b0006b;background:rgba(255,90,180,.18)}
+
+/* типографика */
+.ty div{margin:0 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ty span.s{display:inline-block;width:48px;font-size:11px;color:var(--sub);font-family:Onest}
+
+/* контраст */
+.cpair{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.cbox{width:220px;min-height:48px;border-radius:12px;display:flex;align-items:center;padding:0 14px}
+.ratio{font-size:13px;font-weight:700}
+.bad{color:#b0006b}.ok{color:#1f7a3a}
+
+/* меню */
+.nv{display:grid;background:#fff;border-top:1px solid rgba(27,36,64,.08);padding:8px 6px 12px;width:320px;border-radius:0 0 16px 16px}
+.nv a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--sub);text-decoration:none}
+.nv a i{width:48px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px}
+.nv a.on{color:var(--navy);font-weight:600}
+
+/* чат */
+.msg{background:#fff;border-radius:16px 16px 16px 6px;padding:10px 12px;box-shadow:var(--sh-card);font-size:14px;line-height:1.4;width:280px}
+.rate{display:flex;gap:6px;margin-top:8px}
+.rb{height:40px;padding:0 12px;border-radius:12px;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub);font-weight:500}
+.ri{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--sub)}
+.ri.on,.rb.on{background:var(--sky);color:var(--navy)}
+
+table{border-collapse:collapse;font-size:13px;width:100%}
+td,th{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(27,36,64,.08)}
+th{color:var(--sub);font-weight:600}
+</style>
+</head>
+<body>
+<h1>Решения для этапа 2 — визуально</h1>
+<p class="lead">Цвета, шрифты и тени — токены дизайн-системы. Слева вариант «по ДС», справа вариант «по вашим правилам аудита». Рекомендованный отмечен лаймом.</p>
+
+<!-- 1 -->
+<section class="q">
+  <h2>1. Радиус кнопок</h2>
+  <p class="why">В ДС поле — 12, кнопка — 14. На экране входа я сделал кнопку 12, как поле.</p>
+  <div class="opts">
+    <div class="opt"><span class="tag">а) 14 по ДС</span>
+      <div class="col"><div class="field-n">name@example.ru</div><div class="btn-n" style="border-radius:14px">Получить код</div></div>
+      <p class="note">Поле 12 и кнопка 14 стоят друг под другом — разница в 2 pt почти незаметна, но это два разных токена.</p>
+    </div>
+    <div class="opt rec"><span class="tag">б) 12 у поля и кнопки</span>
+      <div class="col"><div class="field-n">name@example.ru</div><div class="btn-n" style="border-radius:12px">Получить код</div></div>
+      <p class="note">Один токен радиуса для элементов высотой 52. ДС нужно будет обновить: «14 кнопки» → «12».</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="q">
+  <h2>2. Шкала отступов: оставлять ли 20</h2>
+  <p class="why">ДС: 4 · 8 · 12 · 16 · <b>20</b> · 24 · 32 · 40. Ваше правило для входа: без 20. Сейчас 20 используется в паддингах листа и карточек.</p>
+  <div class="opts">
+    <div class="opt"><span class="tag">а) с 20 (ДС)</span>
+      <div class="stack">
+        <div class="blk">Заголовок</div><div class="gap" style="height:12px">12</div>
+        <div class="blk">Описание</div><div class="gap" style="height:20px">20</div>
+        <div class="blk">Лейбл</div><div class="gap" style="height:8px">8</div>
+        <div class="blk">Поле</div><div class="gap" style="height:24px">24</div>
+        <div class="blk">Чекбокс</div>
+      </div>
+      <p class="note">20 и 24 отличаются на глаз слабо — легко поставить «не тот» отступ между группами.</p>
+    </div>
+    <div class="opt rec"><span class="tag">б) без 20</span>
+      <div class="stack">
+        <div class="blk">Заголовок</div><div class="gap" style="height:12px">12</div>
+        <div class="blk">Описание</div><div class="gap" style="height:24px">24</div>
+        <div class="blk">Лейбл</div><div class="gap" style="height:8px">8</div>
+        <div class="blk">Поле</div><div class="gap" style="height:24px">24</div>
+        <div class="blk">Чекбокс</div>
+      </div>
+      <p class="note">Чёткие ступени: внутри группы 8, между группами 24, перед кнопкой 32.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="q">
+  <h2>3. Боковые поля на синих экранах</h2>
+  <p class="why">ДС: 16 на белых, 24 на синих (вход, E6). Вход уже переделан на 16.</p>
+  <div class="opts">
+    <div class="opt"><span class="tag">а) 24 на синих (ДС)</span>
+      <div class="scr blue">
+        <div class="guide" style="left:24px"></div><div class="guide" style="right:24px"></div>
+        <div class="in-wrap" style="padding:40px 24px 20px;gap:14px">
+          <div class="back" style="margin-left:-8px">←</div>
+          <p class="hero">Вход</p>
+          <p class="body">Введите эл. почту — отправим код для входа.</p>
+          <div class="col"><span class="lbl">Эл. почта</span><div class="fld">name@example.ru</div></div>
+          <div class="btn" style="margin-top:auto;background:var(--navy);color:var(--sky-on-blue);border-radius:12px">Получить код</div>
+        </div>
+      </div>
+      <p class="note">«Назад» и контент на разных линиях (16 и 24), белые экраны — 16: при переходе контент «прыгает».</p>
+    </div>
+    <div class="opt rec"><span class="tag">б) 16 везде</span>
+      <div class="scr blue">
+        <div class="guide" style="left:16px"></div><div class="guide" style="right:16px"></div>
+        <div class="in-wrap" style="padding:40px 16px 20px;gap:14px">
+          <div class="back">←</div>
+          <p class="hero">Вход</p>
+          <p class="body">Введите эл. почту — отправим код для входа.</p>
+          <div class="col"><span class="lbl">Эл. почта</span><div class="fld">name@example.ru</div></div>
+          <div class="btn" style="margin-top:auto;background:var(--navy);color:var(--sky-on-blue);border-radius:12px">Получить код</div>
+        </div>
+      </div>
+      <p class="note">Одна левая линия для всего экрана и всех экранов продукта.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="q">
+  <h2>4. Типографика</h2>
+  <p class="why">В ДС и макетах сейчас ≈ 14 кеглей. Вариант «б» оставляет 6 ступеней, всё остальное округляется к ближайшей.</p>
+  <div class="opts">
+    <div class="opt"><span class="tag">а) кегли ДС (14 размеров)</span>
+      <div class="ty">
+        <div><span class="s">56</span><span style="font:700 40px/1 Oswald;color:var(--logo)">ДЖЕССИ</span></div>
+        <div><span class="s">46</span><span style="font:700 32px/1 Oswald;color:var(--logo)">ПОМОГАЕМ</span></div>
+        <div><span class="s">40</span><span style="font:700 28px/1 Oswald;color:var(--logo)">РАЗДЕЛ 1</span></div>
+        <div><span class="s">30</span><span style="font:700 24px/1 Oswald;color:var(--logo)">ПРОФИЛЬ</span></div>
+        <div><span class="s">20</span><span style="font:600 20px Onest">Заголовок листа</span></div>
+        <div><span class="s">17</span><span style="font:600 17px Onest">Заголовок карточки</span></div>
+        <div><span class="s">16</span><span style="font:400 16px Onest">Основной текст</span></div>
+        <div><span class="s">15</span><span style="font:400 15px Onest">Основной текст / чат</span></div>
+        <div><span class="s">14</span><span style="font:400 14px Onest">Подпись</span></div>
+        <div><span class="s">13.5</span><span style="font:400 13.5px Onest">Дисклеймер чата</span></div>
+        <div><span class="s">13</span><span style="font:600 13px Onest">Ошибка поля</span></div>
+        <div><span class="s">12</span><span style="font:500 12px Onest">Дни недели</span></div>
+        <div><span class="s">11.5</span><span style="font:500 11.5px Onest">Меню</span></div>
+        <div><span class="s">11</span><span style="font:400 11px Onest">ИИ может ошибаться</span></div>
+      </div>
+    </div>
+    <div class="opt rec"><span class="tag">б) 6 ступеней</span>
+      <div class="ty">
+        <div><span class="s">Display 46</span><span style="font:700 34px/1 Oswald;color:var(--logo)">ДЖЕССИ</span> <span class="cap">S1, кличка</span></div>
+        <div><span class="s">H1 36</span><span style="font:700 28px/1 Oswald;color:var(--logo)">ПРОФИЛЬ</span> <span class="cap">заголовки экранов</span></div>
+        <div><span class="s">H2 20</span><span style="font:600 20px Onest">Заголовок листа / карточки</span></div>
+        <div><span class="s">Body 16</span><span style="font:400 16px Onest">Основной текст, чат, поля</span></div>
+        <div><span class="s">Label 14</span><span style="font:600 14px Onest">Лейбл, ошибка поля, кнопка-ссылка</span></div>
+        <div><span class="s">Caption 12</span><span style="font:500 12px Onest">Меню, дни недели, ИИ может ошибаться</span></div>
+      </div>
+      <p class="note">17 → 20 (заголовок карточки станет заметнее), 15 → 16, 13 / 13.5 → 14, 11 / 11.5 → 12.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="q">
+  <h2>5. Контраст ниже 4.5:1 в самой ДС</h2>
+  <p class="why">Эти пары взяты из ДС как есть. Справа — ближайший токен ДС, который проходит WCAG.</p>
+  <div class="opts">
+    <div class="opt"><span class="tag">а) оставить как в ДС</span>
+      <div class="cpair"><div class="cbox" style="background:#fff;box-shadow:var(--sh-chip);color:var(--off)">name@example.ru</div><span class="ratio bad">2.23:1</span></div>
+      <div class="cpair"><div class="cbox" style="background:#fff;color:var(--off);font-size:11px">ИИ может ошибаться</div><span class="ratio bad">2.23:1</span></div>
+      <div class="cpair"><div class="cbox" style="background:#fff;font:700 30px Oswald;color:var(--logo)">ДЖЕССИ</div><span class="ratio bad">1.81:1</span></div>
+      <div class="cpair"><div class="cbox" style="background:rgba(27,36,64,.08);color:#6f7590;justify-content:center;font-weight:600">Сохранить</div><span class="ratio bad">3.89:1</span></div>
+      <div class="cpair"><div class="cbox" style="background:var(--blue)"><div class="cbox" style="width:100%;min-height:40px;background:rgba(251,246,236,.2);color:rgba(251,246,236,.75);justify-content:center;font-weight:600">Получить код</div></div><span class="ratio bad">3.16:1</span></div>
+    </div>
+    <div class="opt rec"><span class="tag">б) ближайший токен ДС ⚠️</span>
+      <div class="cpair"><div class="cbox" style="background:#fff;box-shadow:var(--sh-chip);color:var(--sub)">name@example.ru</div><span class="ratio ok">6.10:1</span></div>
+      <div class="cpair"><div class="cbox" style="background:#fff;color:var(--sub);font-size:12px">ИИ может ошибаться</div><span class="ratio ok">6.10:1</span></div>
+      <div class="cpair"><div class="cbox" style="background:#fff;font:700 30px Oswald;color:var(--navy)">ДЖЕССИ</div><span class="ratio ok">10.8:1</span></div>
+      <div class="cpair"><div class="cbox" style="background:var(--sunken);color:var(--sub);justify-content:center;font-weight:600">Сохранить</div><span class="ratio ok">5.65:1</span></div>
+      <div class="cpair"><div class="cbox" style="background:var(--blue)"><div class="cbox" style="width:100%;min-height:40px;background:var(--navy);color:var(--sky-on-blue);justify-content:center;font-weight:600">Получить код</div></div><span class="ratio ok">7.12:1</span></div>
+      <p class="note">Кличка `--navy` вместо `--logo` — самое заметное изменение бренда. Можно оставить голубой и не считать кличку текстом (декор), тогда только 4 пункта.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="q">
+  <h2>6. Нижнее меню</h2>
+  <p class="why">ДС описывает 4 пункта и лаймовую пилюлю у активного. В прототипе — 5 пунктов (добавлена База) и голубая пилюля.</p>
+  <div class="opts">
+    <div class="opt"><span class="tag">а) по ДС</span>
+      <nav class="nv" style="grid-template-columns:repeat(4,1fr)">
+        <a class="on"><i style="background:var(--lime)">⌂</i>Главная</a><a><i>◔</i>Профиль</a><a><i>☰</i>План</a><a><i>✉</i>Чат</a>
+      </nav>
+      <p class="note">Базы знаний в меню нет — придётся убрать вкладку (меняет сценарий, нарушает «не менять продукт»).</p>
+    </div>
+    <div class="opt rec"><span class="tag">б) как в прототипе</span>
+      <nav class="nv" style="grid-template-columns:repeat(5,1fr)">
+        <a class="on"><i style="background:var(--sky)">⌂</i>Главная</a><a><i>◔</i>Профиль</a><a><i>☰</i>План</a><a><i>▤</i>База</a><a><i>✉</i>Чат</a>
+      </nav>
+      <p class="note">Сценарий не меняется. ДС обновить: 5 пунктов. Цвет пилюли — на ваш выбор (лайм или голубой), оба токены ДС.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="q">
+  <h2>7. Оценка ответа в чате</h2>
+  <p class="why">ДС: «Полезно / Неполезно» — сердца с подписью. Сейчас — стандартные пальцы без подписи (ваше прошлое решение).</p>
+  <div class="opts">
+    <div class="opt"><span class="tag">а) по ДС</span>
+      <div class="msg">Попробуйте оставлять собаке вещь с вашим запахом…
+        <div class="rate"><span class="rb on">♥ Полезно</span><span class="rb">♡̸ Неполезно</span></div>
+      </div>
+    </div>
+    <div class="opt rec"><span class="tag">б) как сейчас</span>
+      <div class="msg">Попробуйте оставлять собаке вещь с вашим запахом…
+        <div class="rate">
+          <span class="ri on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v11"/><path d="M15 5.9 14 10h5.8a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 18.4 21H7V10l4.3-7.6A1.6 1.6 0 0 1 14.2 3c.6.6.9 1.6.8 2.9Z"/></svg></span>
+          <span class="ri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V3"/><path d="M9 18.1 10 14H4.2a2 2 0 0 1-2-2.3l1.4-7A2 2 0 0 1 5.6 3H17v11l-4.3 7.6a1.6 1.6 0 0 1-2.9-.6c-.6-.6-.9-1.6-.8-2.9Z"/></svg></span>
+          <span class="ri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span>
+        </div>
+      </div>
+      <p class="note">ДС обновить: иконки 20 в кнопке 44×44, без подписи, `aria-label` «Полезно» / «Неполезно» / «Копировать».</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="q">
+  <h2>8. Доски-дубли и не используемые прототипом</h2>
+  <p class="why">Эти доски не попадают в прототип. Если их не править, они разойдутся с остальными макетами.</p>
+  <table>
+    <tr><th>Доска</th><th>Что внутри</th><th>Чем дублируется</th></tr>
+    <tr><td>V-M-S3</td><td>Главная A, A2, B, C, D</td><td>V-M-S3-AC + V-M-S3-EF</td></tr>
+    <tr><td>V-M-S7-r2 … r8</td><td>≈ 50 кадров вопросов + перебивки</td><td>V-M-S7 (шаблон вопроса) + V-M-S7-perebivki</td></tr>
+    <tr><td>V-M-S4-dop</td><td>S4b первый / повторный заход</td><td>V-M-S4b-portret</td></tr>
+    <tr><td>V-M-C1-C3 · «C4 · Ответ ассистента»</td><td>1 кадр</td><td>V-M-C4-C7 · «C4 · Обычный ответ»</td></tr>
+  </table>
+  <div class="opts" style="margin-top:16px">
+    <div class="opt"><span class="tag">а) не трогать</span><p class="note">Быстрее. Дубли останутся в старом виде.</p></div>
+    <div class="opt rec"><span class="tag">б) привести тоже</span><p class="note">Все доски в одном стиле. Займёт больше времени (r2–r8 — это ~50 кадров, правятся одной общей CSS-правкой).</p></div>
+    <div class="opt"><span class="tag">в) удалить</span><p class="note">Чище репозиторий, но теряется история кадров.</p></div>
+  </div>
+</section>
+
+</body>
+</html>

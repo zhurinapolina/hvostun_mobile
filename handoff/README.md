@@ -11,9 +11,9 @@
 | Логика | `prototype/src/app.js` | Эталонная реализация поведения на чистом JS: переходы, состояния, проверки полей, анкета, портрет, план, рекомендации, результат, чат. Места, которые заменяет сервер, помечены «СЕРВЕР:» |
 | Адаптив | `prototype/src/app.css` | Общие правила для всех экранов: размеры телефонов, клавиатура, безопасные зоны, прокрутка |
 | Тексты анкеты | `prototype/src/cbarq-questions.json` | Разделы, описания, шкалы, 42 вопроса, свободные ответы |
-| Данные и сервер | `docs/handoff.md` | Статусы пользователя, поля и проверки, тексты ошибок, правила маршрута рекомендаций, модель данных, запросы, аналитика |
-| Запросы к серверу | `api/openapi.yaml`, `api/examples/*.json` | Описание запросов и готовые примеры ответов в тех же состояниях, что эталоны |
-| Тексты рекомендаций и портрета | `prototype/src/recommendations.json`, `prototype/src/portrait.json` | Пять рекомендаций пилота и пример портрета; в продукте их присылает сервер |
+| Данные и сервер | `docs/handoff.md`, `docs/backend-system-analysis.md` | Статусы пользователя, утверждённая таблица «Фронт vs Бэк», поля и проверки, правила 2 активных рекомендаций, схема БД и аналитика |
+| Запросы к серверу | `api/openapi.yaml`, `api/examples/*.json` | Зафиксированный контракт API v2.1.0 и 24 проверенных примера JSON-ответов |
+| Примеры данных | `prototype/src/recommendations.json`, `portrait.json`, `knowledge.json`, `domains.json` | 6-блочные рекомендации, 4-блочный портрет, 3 статьи «Полезного», 15 доменов и 8 категорий (`category_color`, `cat-*.svg`) — в продукте приходят с бэкенда |
 | Токены и компоненты | `design-system/hvostun-design-system.md` | Цвета, шрифты, отступы, тени; раздел 12 — CSS токенов |
 | Прототип целиком | `prototype/index.html` | Пройти весь путь руками и сравнить поведение |
 
@@ -32,14 +32,20 @@
 
 ## Карта эталонов
 
-### Вход
+### Вход и онбординг
 
 | Эталон | Экран и состояние | Маршрут в прототипе |
 |---|---|---|
 | [`s1-welcome.html`](screens/s1-welcome.html) | S1 · Приветствие | `s1` |
-| [`s2-login.html`](screens/s2-login.html) | S2 · Вход | `s2` |
-| [`s2-login-error.html`](screens/s2-login-error.html) | S2 · Ошибка входа (E2) | `s2` |
-| [`s2-login-loading.html`](screens/s2-login-loading.html) | S2 · Вход: проверка | `s2` |
+| [`s2-login.html`](screens/s2-login.html) | S2a · Вход и регистрация по эл. почте (OTP) | `s2` |
+| [`s2-login-loading.html`](screens/s2-login-loading.html) | S2a · Отправка кода на почту | `s2` |
+| [`s2-otp-code.html`](screens/s2-otp-code.html) | S2b · Ввод 6-значного кода из письма | `s2c` |
+| [`s2-login-error.html`](screens/s2-login-error.html) | S2b · Ошибка кода (E2) | `s2c` |
+| [`s2-rate-limit.html`](screens/s2-rate-limit.html) | S2a · Слишком много попыток (E3) | `s2` |
+| [`s2-session-expired.html`](screens/s2-session-expired.html) | S2a · Сессия закончилась (E5) | `s2` |
+| [`s2-onb-1.html`](screens/s2-onb-1.html) | Поддержка 1/3 · У собаки теперь есть дом | `onb:1` |
+| [`s2-onb-2.html`](screens/s2-onb-2.html) | Поддержка 2/3 · Уставать и сомневаться — нормально | `onb:2` |
+| [`s2-onb-3.html`](screens/s2-onb-3.html) | Поддержка 3/3 · Пойдём маленькими шагами | `onb:3` |
 
 ### Ошибки
 
@@ -51,14 +57,17 @@
 
 | Эталон | Экран и состояние | Маршрут в прототипе |
 |---|---|---|
-| [`home-a.html`](screens/home-a.html) | S3 · Главная A: первый вход | `s3` |
+| [`home-a.html`](screens/home-a.html) | S3 · Главная A: первый вход («Полезное» уже доступно) | `s3` |
 | [`home-a2.html`](screens/home-a2.html) | S3 · Главная A2: профиль заполнен частично | `s3` |
 | [`home-b.html`](screens/home-b.html) | S3 · Главная B: профиль готов | `s3` |
 | [`home-c.html`](screens/home-c.html) | S3 · Главная C: анкета в процессе | `s3` |
 | [`home-d.html`](screens/home-d.html) | S3 · Главная D: анкета пройдена, портрет не собран | `s3` |
-| [`home-e-new.html`](screens/home-e-new.html) | S3 · Главная E: выдана новая рекомендация | `s3` |
-| [`home-e.html`](screens/home-e.html) | S3 · Главная E: рекомендация в работе | `s3` |
-| [`home-f.html`](screens/home-f.html) | S3 · Главная F: маршрут пройден | `s3` |
+| [`home-d2-preparing.html`](screens/home-d2-preparing.html) | S3 · Главная D2: портрет готов, готовим план | `s3` |
+| [`home-e-new.html`](screens/home-e-new.html) | S3 · Главная E: единая плашка плана (2 новые рекомендации) | `s3` |
+| [`home-e.html`](screens/home-e.html) | S3 · Главная E: единая плашка плана (1 в работе · 1 новая) | `s3` |
+| [`home-e-two-work.html`](screens/home-e-two-work.html) | S3 · Главная E: единая плашка плана (2 в работе) | `s3` |
+| [`home-e-recheck.html`](screens/home-e-recheck.html) | S3 · Главная E-месяц: подошёл срок повторного замера | `s3` |
+| [`home-f.html`](screens/home-f.html) | S3 · Главная F: месяц завершён | `s3` |
 
 ### Профиль
 
@@ -70,8 +79,9 @@
 | [`s4-calendar.html`](screens/s4-calendar.html) | S4 · Профиль: выбор даты | `s4` |
 | [`s4-filled.html`](screens/s4-filled.html) | S4 · Профиль: заполнено | `s4` |
 | [`s4-saving.html`](screens/s4-saving.html) | S4 · Профиль: сохранение | `s4` |
-| [`s4b-profile.html`](screens/s4b-profile.html) | S4b · Профиль: форма заполнена, анкеты ещё нет | `s4b` |
-| [`s4b-portrait.html`](screens/s4b-portrait.html) | S4b · Профиль после анкеты: данные анкеты и портрет | `s4b` |
+| [`s4b-profile.html`](screens/s4b-profile.html) | S4b · Профиль: форма заполнена, анкеты ещё нет (read-only в пилоте) | `s4b` |
+| [`s4b-portrait.html`](screens/s4b-portrait.html) | S4b · Профиль после анкеты: параметры, 4 рубрики портрета и итоги месяцев | `s4b` |
+| [`s4b-logout-sheet.html`](screens/s4b-logout-sheet.html) | S4b · Профиль: шторка подтверждения выхода | `s4b` |
 
 ### Анкета
 
@@ -103,41 +113,48 @@
 | [`s7-free-answer.html`](screens/s7-free-answer.html) | S7 · Свободный ответ в конце раздела | `aq:fr:2` |
 | [`s7-free-answer-filled.html`](screens/s7-free-answer-filled.html) | S7 · Свободный ответ: заполнено | `aq:fr:3` |
 
-### Портрет
+### Портрет, итоги и продление
 
 | Эталон | Экран и состояние | Маршрут в прототипе |
 |---|---|---|
 | [`s8-building.html`](screens/s8-building.html) | S8 · Портрет собирается | `s8` |
 | [`s8-ready.html`](screens/s8-ready.html) | S8 · Портрет готов | `s8` |
 | [`s8-error.html`](screens/s8-error.html) | S8 · Портрет не собрался | `s8` |
+| [`s5-recheck-start.html`](screens/s5-recheck-start.html) | S5r · Повторный замер через месяц: вход и мотивация | `s5r` |
+| [`s7-recheck-intake.html`](screens/s7-recheck-intake.html) | S7r · Повторный замер: короткая сверка за месяц | `aq:rv` |
+| [`s8-dynamics-domains.html`](screens/s8-dynamics-domains.html) | S8d · Итоги месяца (синий экран, шкала 0–4, до 3 доменов) | `s8d` |
+| [`s8-dynamics-calm.html`](screens/s8-dynamics-calm.html) | S8c · Нет сильных изменений (синий экран) | `s8c` |
+| [`pay-tariffs.html`](screens/pay-tariffs.html) | pay · Продолжить поддержку (3 тарифа продления) | `pay` |
+| [`wip-stub.html`](screens/wip-stub.html) | wip · Сервис в разработке (заглушка после выбора периода) | `wip` |
 
 ### План
 
 | Эталон | Экран и состояние | Маршрут в прототипе |
 |---|---|---|
-| [`s9-plan-new.html`](screens/s9-plan-new.html) | S9 · План: выдана первая рекомендация | `pl` |
-| [`s9-plan-work.html`](screens/s9-plan-work.html) | S9 · План: рекомендация в работе | `pl` |
-| [`s9-plan-mid.html`](screens/s9-plan-mid.html) | S9 · План: середина маршрута, есть пройденные и отложенная | `pl` |
-| [`s9-plan-limit.html`](screens/s9-plan-limit.html) | S9 · План: обе отложенные использованы, подсказка о лимите | `pl` |
-| [`s9-plan-returned.html`](screens/s9-plan-returned.html) | S9 · План: вернули отложенную, следующая ждёт | `pl` |
-| [`s9-plan-done.html`](screens/s9-plan-done.html) | S9 · План: маршрут пройден | `pl` |
-| [`s9-plan-done-returned.html`](screens/s9-plan-done-returned.html) | S9 · План: маршрут пройден, вернулись к отложенной | `pl` |
+| [`s9-plan-new.html`](screens/s9-plan-new.html) | S9 · План: выданы первые 2 рекомендации («Новые») | `pl` |
+| [`s9-plan-work.html`](screens/s9-plan-work.html) | S9 · План: 1 в работе + 1 новая | `pl` |
+| [`s9-plan-two-work.html`](screens/s9-plan-two-work.html) | S9 · План: 2 рекомендации в работе одновременно | `pl` |
+| [`s9-plan-mid.html`](screens/s9-plan-mid.html) | S9 · План: середина этапа, «Пройденные (2)» раскрыты | `pl` |
+| [`s9-plan-limit.html`](screens/s9-plan-limit.html) | S9 · План: месячный лимит 2 «Не подошла» исчерпан | `pl` |
+| [`s9-plan-returned.html`](screens/s9-plan-returned.html) | S9 · План: вернули отложенную в работу (идёт 1-й в active[]) | `pl` |
+| [`s9-plan-done.html`](screens/s9-plan-done.html) | S9 · План: месяц завершён | `pl` |
+| [`s9-plan-done-returned.html`](screens/s9-plan-done-returned.html) | S9 · План: месяц завершён, вернулись к отложенной | `pl` |
 
 ### Рекомендация
 
 | Эталон | Экран и состояние | Маршрут в прототипе |
 |---|---|---|
-| [`s12-rec-new.html`](screens/s12-rec-new.html) | S12 · Рекомендация «Новая»: пункты списком с точками, отметить нельзя | `rec` |
+| [`s12-rec-new.html`](screens/s12-rec-new.html) | S12 · Рекомендация «Новая» (6 блоков, без timeline, чек-лист заблокирован) | `rec` |
 | [`s12-rec-new-limit.html`](screens/s12-rec-new-limit.html) | S12 · «Новая», лимит «Не подошла» исчерпан | `rec` |
-| [`s12-rec-work.html`](screens/s12-rec-work.html) | S12 · Рекомендация «В работе»: часть пунктов отмечена | `rec` |
-| [`s12-rec-work-why-open.html`](screens/s12-rec-work-why-open.html) | S12 · «В работе»: «Почему это важно» раскрыто | `rec` |
-| [`s12-rec-work-all-checked.html`](screens/s12-rec-work-all-checked.html) | S12 · «В работе»: всё отмечено | `rec` |
+| [`s12-rec-work.html`](screens/s12-rec-work.html) | S12 · Рекомендация «В работе»: часть пунктов плоского чек-листа отмечена | `rec` |
+| [`s12-rec-work-timeline.html`](screens/s12-rec-work-timeline.html) | S12 · «В работе» с опциональным блоком «Ориентиры по срокам» | `rec` |
+| [`s12-rec-work-all-checked.html`](screens/s12-rec-work-all-checked.html) | S12 · «В работе»: все пункты чек-листа отмечены | `rec` |
 | [`s12-rec-helped.html`](screens/s12-rec-helped.html) | S12 · Пройденная: «Помогла», результат можно изменить | `rec` |
 | [`s12-rec-partial.html`](screens/s12-rec-partial.html) | S12 · Пройденная: «Помогла частично» | `rec` |
-| [`s12-rec-notfit.html`](screens/s12-rec-notfit.html) | S12 · Отложенная: можно вернуть | `rec` |
-| [`s12-rec-notfit-blocked.html`](screens/s12-rec-notfit-blocked.html) | S12 · Отложенная: вернуть нельзя, пока текущая в работе | `rec` |
-| [`s12-rec-returned.html`](screens/s12-rec-returned.html) | S12 · Возвращённая в работу: «Отложить снова» | `rec` |
-| [`s12-rec-last.html`](screens/s12-rec-last.html) | S12 · Последняя рекомендация маршрута | `rec` |
+| [`s12-rec-notfit.html`](screens/s12-rec-notfit.html) | S12 · Отложенная: можно вернуть («Попробовать ещё раз») | `rec` |
+| [`s12-rec-notfit-blocked.html`](screens/s12-rec-notfit-blocked.html) | S12 · Отложенная: вернуть нельзя, пока другая возвращённая в работе | `rec` |
+| [`s12-rec-returned.html`](screens/s12-rec-returned.html) | S12 · Возвращённая в работу: «Отложить снова» (лимит не тратится) | `rec` |
+| [`s12-rec-last.html`](screens/s12-rec-last.html) | S12 · Последняя активная рекомендация этапа | `rec` |
 
 ### Результат
 
@@ -146,23 +163,32 @@
 | [`s13-result-only-notfit.html`](screens/s13-result-only-notfit.html) | S13 · «Не подходит нам» у новой рекомендации: только вариант «Не подошла» | `rec` |
 | [`s13-result.html`](screens/s13-result.html) | S13 · Результат: ничего не выбрано, «Сохранить» неактивна | `rec` |
 | [`s13-result-helped.html`](screens/s13-result-helped.html) | S13 · Результат: выбрано «Помогла», критерии раскрыты | `rec` |
-| [`s13-result-notfit.html`](screens/s13-result-notfit.html) | S13 · Результат: «Не подошла», первая отложенная | `rec` |
-| [`s13-result-notfit-second.html`](screens/s13-result-notfit-second.html) | S13 · Результат: «Не подошла», вторая отложенная | `rec` |
-| [`s13-result-limit.html`](screens/s13-result-limit.html) | S13 · Результат: «Не подошла» недоступна | `rec` |
+| [`s13-result-notfit.html`](screens/s13-result-notfit.html) | S13 · Результат: «Не подошла», первая отложенная за месяц | `rec` |
+| [`s13-result-notfit-second.html`](screens/s13-result-notfit-second.html) | S13 · Результат: «Не подошла», вторая отложенная за месяц | `rec` |
+| [`s13-result-limit.html`](screens/s13-result-limit.html) | S13 · Результат: «Не подошла» недоступна (лимит 2/мес) | `rec` |
 | [`s13-result-saving.html`](screens/s13-result-saving.html) | S13 · Результат: сохранение | `rec` |
 | [`s13-result-edit.html`](screens/s13-result-edit.html) | S13 · Изменение результата у пройденной | `rec` |
 | [`s13-confirm-next.html`](screens/s13-confirm-next.html) | S13 · Подтверждение: открыта следующая рекомендация | `rec` |
 | [`s13-confirm-notfit.html`](screens/s13-confirm-notfit.html) | S13 · Подтверждение после «Не подошла» с комментарием | `rec` |
-| [`s13-confirm-back.html`](screens/s13-confirm-back.html) | S13 · Подтверждение: возвращаемся к текущей рекомендации | `rec` |
-| [`s14-final.html`](screens/s14-final.html) | S14 · Маршрут пройден | `s14` |
+| [`s13-confirm-back.html`](screens/s13-confirm-back.html) | S13 · Подтверждение: возвращаемся к активной рекомендации | `rec` |
+| [`s14-final.html`](screens/s14-final.html) | S14 · Прошёл месяц (со сводкой оценённых рекомендаций) | `s14` |
+| [`s14-final-zero.html`](screens/s14-final-zero.html) | S14 · Прошёл месяц (0 выполненных — без плиток 0 / 0 / 0) | `s14` |
+
+### Полезное
+
+| Эталон | Экран и состояние | Маршрут в прототипе |
+|---|---|---|
+| [`kb-catalog.html`](screens/kb-catalog.html) | Полезное · Каталог (3 статьи пилота) | `kb` |
+| [`kb-article.html`](screens/kb-article.html) | Полезное · Статья-памятка | `kba` |
 
 ### Чат
 
 | Эталон | Экран и состояние | Маршрут в прототипе |
 |---|---|---|
-| [`chat-empty.html`](screens/chat-empty.html) | S10 · Чат: первое открытие | `chat` |
+| [`chat-empty.html`](screens/chat-empty.html) | S10 · Чат: первое открытие (корневая вкладка без кнопки «Назад») | `chat` |
+| [`chat-context-pin.html`](screens/chat-context-pin.html) | S10 · Чат: переход из шапки S12 (кнопка «Назад» и предзаполненный вопрос) | `chat` |
 | [`chat-all-states.html`](screens/chat-all-states.html) | S10 · Чат: все типы сообщений и ошибок | `chat` |
-| [`chat-feedback.html`](screens/chat-feedback.html) | S10 · Чат: отзыв «Неполезно» | `chat` |
+| [`chat-feedback.html`](screens/chat-feedback.html) | S10 · Чат: шторка «Что не так?» (оценка «Неполезно») | `chat` |
 
 ## Эталоны на других размерах
 
@@ -172,10 +198,10 @@
 |---|---|---|
 | [`home-b--320x568.html`](screens/home-b--320x568.html) | S3 · Главная B: профиль готов · маленький телефон 320 × 568 | `s3` |
 | [`home-b--667x375.html`](screens/home-b--667x375.html) | S3 · Главная B: профиль готов · горизонтально 667 × 375 | `s3` |
-| [`home-e--320x568.html`](screens/home-e--320x568.html) | S3 · Главная E: рекомендация в работе · маленький телефон 320 × 568 | `s3` |
-| [`home-e--667x375.html`](screens/home-e--667x375.html) | S3 · Главная E: рекомендация в работе · горизонтально 667 × 375 | `s3` |
-| [`home-f--320x568.html`](screens/home-f--320x568.html) | S3 · Главная F: маршрут пройден · маленький телефон 320 × 568 | `s3` |
-| [`home-f--667x375.html`](screens/home-f--667x375.html) | S3 · Главная F: маршрут пройден · горизонтально 667 × 375 | `s3` |
+| [`home-e--320x568.html`](screens/home-e--320x568.html) | S3 · Главная E: единая плашка плана (1 в работе · 1 новая) · маленький телефон 320 × 568 | `s3` |
+| [`home-e--667x375.html`](screens/home-e--667x375.html) | S3 · Главная E: единая плашка плана (1 в работе · 1 новая) · горизонтально 667 × 375 | `s3` |
+| [`home-f--320x568.html`](screens/home-f--320x568.html) | S3 · Главная F: месяц завершён · маленький телефон 320 × 568 | `s3` |
+| [`home-f--667x375.html`](screens/home-f--667x375.html) | S3 · Главная F: месяц завершён · горизонтально 667 × 375 | `s3` |
 
 ### Профиль
 
@@ -184,8 +210,8 @@
 | [`s4-filled--320x568.html`](screens/s4-filled--320x568.html) | S4 · Профиль: заполнено · маленький телефон 320 × 568 | `s4` |
 | [`s4-filled--667x375.html`](screens/s4-filled--667x375.html) | S4 · Профиль: заполнено · горизонтально 667 × 375 | `s4` |
 | [`s4-filled--kb.html`](screens/s4-filled--kb.html) | S4 · Профиль: заполнено · 390 × 844, открыта клавиатура | `s4` |
-| [`s4b-portrait--320x568.html`](screens/s4b-portrait--320x568.html) | S4b · Профиль после анкеты: данные анкеты и портрет · маленький телефон 320 × 568 | `s4b` |
-| [`s4b-portrait--667x375.html`](screens/s4b-portrait--667x375.html) | S4b · Профиль после анкеты: данные анкеты и портрет · горизонтально 667 × 375 | `s4b` |
+| [`s4b-portrait--320x568.html`](screens/s4b-portrait--320x568.html) | S4b · Профиль после анкеты: параметры, 4 рубрики портрета и итоги месяцев · маленький телефон 320 × 568 | `s4b` |
+| [`s4b-portrait--667x375.html`](screens/s4b-portrait--667x375.html) | S4b · Профиль после анкеты: параметры, 4 рубрики портрета и итоги месяцев · горизонтально 667 × 375 | `s4b` |
 
 ### Анкета
 
@@ -211,33 +237,36 @@
 | [`chat-all-states--667x375.html`](screens/chat-all-states--667x375.html) | S10 · Чат: все типы сообщений и ошибок · горизонтально 667 × 375 | `chat` |
 | [`chat-all-states--kb.html`](screens/chat-all-states--kb.html) | S10 · Чат: все типы сообщений и ошибок · 390 × 844, открыта клавиатура | `chat` |
 
-### Вход
+### Вход и онбординг
 
 | Эталон | Экран и состояние | Маршрут в прототипе |
 |---|---|---|
-| [`s2-login--320x568.html`](screens/s2-login--320x568.html) | S2 · Вход · маленький телефон 320 × 568 | `s2` |
-| [`s2-login--kb.html`](screens/s2-login--kb.html) | S2 · Вход · 390 × 844, открыта клавиатура | `s2` |
+| [`s2-login--320x568.html`](screens/s2-login--320x568.html) | S2a · Вход и регистрация по эл. почте (OTP) · маленький телефон 320 × 568 | `s2` |
+| [`s2-login--kb.html`](screens/s2-login--kb.html) | S2a · Вход и регистрация по эл. почте (OTP) · 390 × 844, открыта клавиатура | `s2` |
 
-### Портрет
+### Портрет, итоги и продление
 
 | Эталон | Экран и состояние | Маршрут в прототипе |
 |---|---|---|
 | [`s8-ready--320x568.html`](screens/s8-ready--320x568.html) | S8 · Портрет готов · маленький телефон 320 × 568 | `s8` |
 | [`s8-ready--667x375.html`](screens/s8-ready--667x375.html) | S8 · Портрет готов · горизонтально 667 × 375 | `s8` |
+| [`s8-dynamics-domains--320x568.html`](screens/s8-dynamics-domains--320x568.html) | S8d · Итоги месяца (синий экран, шкала 0–4, до 3 доменов) · маленький телефон 320 × 568 | `s8d` |
+| [`s8-dynamics-domains--667x375.html`](screens/s8-dynamics-domains--667x375.html) | S8d · Итоги месяца (синий экран, шкала 0–4, до 3 доменов) · горизонтально 667 × 375 | `s8d` |
+| [`pay-tariffs--320x568.html`](screens/pay-tariffs--320x568.html) | pay · Продолжить поддержку (3 тарифа продления) · маленький телефон 320 × 568 | `pay` |
 
 ### План
 
 | Эталон | Экран и состояние | Маршрут в прототипе |
 |---|---|---|
-| [`s9-plan-mid--320x568.html`](screens/s9-plan-mid--320x568.html) | S9 · План: середина маршрута, есть пройденные и отложенная · маленький телефон 320 × 568 | `pl` |
-| [`s9-plan-mid--667x375.html`](screens/s9-plan-mid--667x375.html) | S9 · План: середина маршрута, есть пройденные и отложенная · горизонтально 667 × 375 | `pl` |
+| [`s9-plan-mid--320x568.html`](screens/s9-plan-mid--320x568.html) | S9 · План: середина этапа, «Пройденные (2)» раскрыты · маленький телефон 320 × 568 | `pl` |
+| [`s9-plan-mid--667x375.html`](screens/s9-plan-mid--667x375.html) | S9 · План: середина этапа, «Пройденные (2)» раскрыты · горизонтально 667 × 375 | `pl` |
 
 ### Рекомендация
 
 | Эталон | Экран и состояние | Маршрут в прототипе |
 |---|---|---|
-| [`s12-rec-work--320x568.html`](screens/s12-rec-work--320x568.html) | S12 · Рекомендация «В работе»: часть пунктов отмечена · маленький телефон 320 × 568 | `rec` |
-| [`s12-rec-work--667x375.html`](screens/s12-rec-work--667x375.html) | S12 · Рекомендация «В работе»: часть пунктов отмечена · горизонтально 667 × 375 | `rec` |
+| [`s12-rec-work--320x568.html`](screens/s12-rec-work--320x568.html) | S12 · Рекомендация «В работе»: часть пунктов плоского чек-листа отмечена · маленький телефон 320 × 568 | `rec` |
+| [`s12-rec-work--667x375.html`](screens/s12-rec-work--667x375.html) | S12 · Рекомендация «В работе»: часть пунктов плоского чек-листа отмечена · горизонтально 667 × 375 | `rec` |
 
 ### Результат
 
@@ -248,8 +277,8 @@
 | [`s13-result-helped--kb.html`](screens/s13-result-helped--kb.html) | S13 · Результат: выбрано «Помогла», критерии раскрыты · 390 × 844, открыта клавиатура | `rec` |
 | [`s13-confirm-next--320x568.html`](screens/s13-confirm-next--320x568.html) | S13 · Подтверждение: открыта следующая рекомендация · маленький телефон 320 × 568 | `rec` |
 | [`s13-confirm-next--667x375.html`](screens/s13-confirm-next--667x375.html) | S13 · Подтверждение: открыта следующая рекомендация · горизонтально 667 × 375 | `rec` |
-| [`s14-final--320x568.html`](screens/s14-final--320x568.html) | S14 · Маршрут пройден · маленький телефон 320 × 568 | `s14` |
-| [`s14-final--667x375.html`](screens/s14-final--667x375.html) | S14 · Маршрут пройден · горизонтально 667 × 375 | `s14` |
+| [`s14-final--320x568.html`](screens/s14-final--320x568.html) | S14 · Прошёл месяц (со сводкой оценённых рекомендаций) · маленький телефон 320 × 568 | `s14` |
+| [`s14-final--667x375.html`](screens/s14-final--667x375.html) | S14 · Прошёл месяц (со сводкой оценённых рекомендаций) · горизонтально 667 × 375 | `s14` |
 
 
 ## Как пересобрать эталоны

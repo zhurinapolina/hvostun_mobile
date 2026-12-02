@@ -13,7 +13,7 @@ const LONG='Барбарисочка Лапушка Длинноим';
 const LONGMSG='Собака '+'очень'.repeat(40)+' долго не спит ночью, когда остаётся одна, и скулит под дверью уже вторую неделю подряд';
 const P=()=>window.__p;
 const filled=()=>({name:'Джесси',age:'6–12 месяцев',sex:'девочка',date:'05.11.2026',from:'из приюта',first:'нет, раньше были собаки'});
-function base(o){const s={profile:'none',survey:'none',draft:{},pos:'aq:vv',ans:{},vv:{},free:{},chat:[],greeted:false,plan:P().newPlan(),recI:null,recFrom:'plan'};const{plan,...r}=o||{};Object.assign(s,r);if(plan)s.plan=P().mkPlan(plan);if(s.survey==='done')s.vv={t0:'3',f0:'нет',f1:'да',f2:'~ 1 год',f3:'метис',t1:'25',t2:'52',f4:'нет'};return s}
+function base(o){const s={email:'anna@mail.ru',onbDone:true,profile:'none',survey:'none',recheck:'none',draft:{},pos:'aq:vv',ans:{},vv:{},free:{},rv:{w:'25,5',neutered:'да',trainer:'нет',note:''},rans:{},rfree:{},chat:[],greeted:false,chatTopic:null,kbCat:'all',kbQ:'',kbId:'kb-3-3-3',plan:P().newPlan(),planFlt:'all',recI:null,recFrom:'plan'};const{plan,...r}=o||{};Object.assign(s,r);if(plan)s.plan=P().mkPlan(plan);if(s.survey==='done')s.vv={t0:'3',f0:'нет',f1:'да',f2:'~ 1 год',f3:'метис',t1:'25',t2:'52',f4:'нет'};return s}
 async function show(r,st){P().st=st;P().go(r,{back:true,keep:true});await wait(60)}
 const GREET='Привет! Я ИИ-помощник по вопросам ухода за питомцем. Помогу разобраться в вашем вопросе. <br>Что вас интересует?';
 const ANS='[Текст ответа ассистента по материалам книг: пояснение и шаги]';
@@ -23,9 +23,23 @@ const chatAll=()=>[{t:'a',x:GREET},{t:'u',x:'Как приучить собак�
 /* состояния: [имя, есть ли поле ввода, функция подготовки] */
 const STATES=[
  ['S1',0,()=>show('s1',base())],
- ['S2',1,()=>show('s2',base())],
- ['S2 E2',1,async()=>{await show('s2',base());$('#app .b0,#app .b1').disabled=false;$('#app input[type=checkbox]').click();$('#app .b1').click();await wait(30)}],
- ['S2 вход',1,async()=>{await show('s2',base());const i=$$('#app input.in');i[0].value='anna@mail.ru';i[1].value='12345678';$('#app input[type=checkbox]').click();$('#app .b1').click();await wait(30)}],
+ ['S2a почта',1,()=>show('s2',base())],
+ ['S2a лимит E3',1,async()=>{P().st=base();P().go('s2',{back:true,rate:1,keep:true});await wait(40)}],
+ ['S2a сессия E5',1,async()=>{P().st=base();P().go('s2',{back:true,exp:1,keep:true});await wait(40)}],
+ ['S2b код OTP',1,()=>show('s2c',base())],
+ ['S2b ошибка E2',1,async()=>{P().st=base();P().go('s2c',{back:true,err:1,keep:true});await wait(40)}],
+ ['Онбординг 1',0,()=>show('onb:1',base({onbDone:false}))],
+ ['Онбординг 2',0,()=>show('onb:2',base({onbDone:false}))],
+ ['Онбординг 3',0,()=>show('onb:3',base({onbDone:false}))],
+ ['Полезное',0,()=>show('kb',base({profile:'done',draft:filled()}))],
+ ['Статья Полезного',0,()=>show('kba',base({profile:'done',draft:filled()}))],
+ ['Замер за месяц',0,()=>show('s5r',base({profile:'done',survey:'done',draft:filled(),plan:'work',recheck:'due'}))],
+ ['Сверка за месяц',1,()=>show('aq:rv',base({profile:'done',survey:'done',draft:filled(),plan:'work',recheck:'started'}))],
+ ['Итоги месяца 0–4',0,()=>show('s8d',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done'}))],
+ ['Нет сильных изменений',0,()=>show('s8c',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done'}))],
+ ['Тарифы продления',0,()=>show('pay',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done'}))],
+ ['Сервис в разработке',0,()=>show('wip',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done'}))],
+ ['Главная E + месяц',0,()=>show('s3',base({profile:'done',survey:'done',draft:filled(),plan:'work',recheck:'due'}))],
  ['E6',0,()=>show('e6',base())],
  ['A',0,()=>show('s3',base())],
  ['A2',0,()=>show('s3',base({profile:'partial',draft:{name:'Васёк'}}))],
@@ -48,7 +62,9 @@ const STATES=[
  ['Свободный ответ',1,async()=>{await show('aq:fr:8',base({profile:'done',survey:'started',draft:filled(),free:{8:LONGMSG}}))}],
  ['Перебивка 8',0,()=>show('aq:pb:8',base({profile:'done',survey:'started',draft:filled()}))],
  ['D портрет не собран',0,()=>show('s3',base({profile:'done',survey:'done',draft:filled()}))],
+ ['D2 готовим план',0,()=>show('s3',base({profile:'done',survey:'done',draft:filled(),plan:'prep'}))],
  ['E шаг в работе',0,()=>show('s3',base({profile:'done',survey:'done',draft:filled(),plan:'work'}))],
+ ['E две в работе',0,()=>show('s3',base({profile:'done',survey:'done',draft:filled(),plan:'work2'}))],
  ['E длинная кличка',0,()=>show('s3',base({profile:'done',survey:'done',draft:{...filled(),name:LONG},plan:'mid'}))],
  ['F маршрут пройден',0,()=>show('s3',base({profile:'done',survey:'done',draft:filled(),plan:'done'}))],
  ['Профиль до анкеты',0,()=>show('s4b',base({profile:'done',draft:{...filled(),name:LONG,first:'нет, сейчас в доме есть и другие собаки'}}))],
@@ -59,23 +75,27 @@ const STATES=[
  ['S8 готово, длинная кличка',0,()=>show('s8',base({profile:'done',survey:'done',draft:{...filled(),name:'Вельзевулпушистохвостый',sex:'мальчик'},plan:'new'}))],
  ['S8 ожидание, длинная кличка',0,()=>show('s8',base({profile:'done',survey:'done',draft:{...filled(),name:LONG}}))],
  ['D длинная кличка',0,()=>show('s3',base({profile:'done',survey:'done',draft:{...filled(),name:'Вельзевулпушистохвостый',sex:'мальчик'}}))],
- ['План начало',0,()=>show('pl',base({profile:'done',survey:'done',draft:filled(),plan:'new'}))],
- ['План лимит',0,()=>show('pl',base({profile:'done',survey:'done',draft:filled(),plan:'limit'}))],
+ ['План начало (2 новые)',0,()=>show('pl',base({profile:'done',survey:'done',draft:filled(),plan:'new'}))],
+ ['План две в работе',0,()=>show('pl',base({profile:'done',survey:'done',draft:filled(),plan:'work2'}))],
+ ['План лимит',0,()=>show('pl',base({profile:'done',survey:'done',draft:filled(),plan:'limit',passedOpen:true}))],
  ['План вернули',0,()=>show('pl',base({profile:'done',survey:'done',draft:filled(),plan:'ret'}))],
- ['План пройден',0,()=>show('pl',base({profile:'done',survey:'done',draft:filled(),plan:'done'}))],
+ ['План пройден',0,()=>show('pl',base({profile:'done',survey:'done',draft:filled(),plan:'done',passedOpen:true}))],
  ['Рекомендация новая',0,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'new'});s.recI=0;await show('rec',s)}],
  ['Рекомендация лимит',0,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'limit'});s.recI=2;await show('rec',s)}],
- ['Рекомендация в работе, все группы',0,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'work'});s.recI=0;s.plan.recs[0].open={0:true,1:true,2:true,3:true};await show('rec',s)}],
- ['Рекомендация всё отмечено',0,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'work'});s.recI=0;for(let g=0;g<4;g++)for(let k=0;k<9;k++)s.plan.recs[0].ck[g+'.'+k]=1;['0.5','0.6','0.7','0.8','1.4','1.5','1.6','1.7','1.8','3.2','3.3','3.4','3.5','3.6','3.7','3.8'].forEach(k=>delete s.plan.recs[0].ck[k]);await show('rec',s)}],
+ ['Рекомендация в работе с сроками',0,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'work2'});s.recI=1;await show('rec',s)}],
+ ['Рекомендация всё отмечено',0,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'work'});s.recI=0;['i1','i2','i3','i4','i5','i6'].forEach(k=>s.plan.recs[0].ck[k]=1);await show('rec',s)}],
  ['Рекомендация возвращённая',0,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'ret'});s.recI=0;await show('rec',s)}],
- ['Рекомендация отложена, занята',0,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'mid'});s.recI=1;await show('rec',s)}],
+ ['Рекомендация отложена, занята',0,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'ret'});s.plan.recs[1].s='notfit';s.recI=1;await show('rec',s)}],
  ['Рекомендация помогла',0,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'mid'});s.recI=0;await show('rec',s)}],
  ['Шторка результата',1,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'work'});s.recI=0;await show('rec',s);$('#app [data-a=result]').click();await wait(350)}],
  ['Шторка: не подошла, критерии, комментарий',1,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'work'});s.recI=0;await show('rec',s);$('#app [data-a=result]').click();await wait(350);$('#app .r-acc .hh').click();$('#app .r-rc[data-s=notfit]').click();const ta=$('#app #rs-cm');ta.value=LONGMSG.slice(0,300);ta.dispatchEvent(new Event('input',{bubbles:true}));await wait(40)}],
  ['Шторка: лимит',1,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'limit'});s.recI=2;s.plan.recs[2].s='work';await show('rec',s);$('#app [data-a=result]').click();await wait(350)}],
  ['Подтверждение',0,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'work'});s.recI=0;await show('rec',s);$('#app [data-a=result]').click();await wait(350);$('#app .r-rc[data-s=notfit]').click();const ta=$('#app #rs-cm');ta.value='не подошло';ta.dispatchEvent(new Event('input',{bubbles:true}));$('#app [data-a=save]').click();await wait(1100)}],
  ['S14',0,async()=>{await show('s14',base({profile:'done',survey:'done',draft:filled(),plan:'done'}));await wait(900)}],
+ ['S14 ноль шагов',0,async()=>{await show('s14',base({profile:'done',survey:'done',draft:filled(),plan:'new'}));await wait(200)}],
+ ['Профиль шторка выхода',0,async()=>{await show('s4b',base({profile:'done',survey:'done',draft:filled(),plan:'new'}));$('#app [data-a=logout]').click();await wait(80)}],
  ['Чат пустой',1,()=>show('chat',base({profile:'done',draft:filled()}))],
+ ['Чат контекст S12',1,async()=>{await show('chat',base({profile:'done',draft:filled(),chatBack:true,chatPrefill:'Вопрос по рекомендации «Обустройте спокойное и безопасное место для отдыха»: '}));await wait(140);document.activeElement?.blur()}],
  ['Чат все сообщения',1,async()=>{await show('chat',base({profile:'done',draft:filled(),greeted:true,chat:chatAll()}));
    const ta=$('#app .ta');ta.value=LONGMSG;ta.dispatchEvent(new Event('input'));await wait(30)}],
  ['Чат отзыв',1,async()=>{await show('chat',base({profile:'done',draft:filled(),greeted:true,chat:chatAll().slice(0,3).map((m,i)=>i===2?{...m,v:null}:m)}));
@@ -100,8 +120,9 @@ function inOverlay(e){return e.closest('#app .bs,#app .dp,#app .ov,#app .r-bs,#a
 function issues(){
   const A=app(),a=A.getBoundingClientRect(),bad=[];
   const overlay=$('#app .bs,#app .dp,#app .r-bs');
-  const ctrls=$$('#app [data-r],#app a,#app button,#app input:not([type=radio]):not([type=checkbox]),#app textarea,#app label.cx,#app .s11 button,#app .r-it,#app .r-gh,#app .r-rc:not(.dis),#app [data-rec],#app [data-a]').filter(e=>vis(e)&&anc(e)&&!e.closest('svg'));
-  // 1. каждую кнопку можно увидеть и нажать
+  const ctrls=$$('#app [data-r],#app a,#app button,#app input:not([type=radio]):not([type=checkbox]),#app textarea,#app label.cx,#app .s11 button,#app .r-it,#app .r-gh[role=button],#app .r-rc:not(.dis),#app [data-rec],#app [data-a]').filter(e=>vis(e)&&anc(e)&&!e.closest('svg'));
+  if(!ctrls.length&&!$('#app .r-emp.wait'))bad.push('пустой экран: нет интерактивных элементов');
+  // 1. каждую кнопку можно увидеть и нажать, тач-зоны >= 44×44, текст не вылезает из кнопок
   for(const e of ctrls){
     if(overlay&&!inOverlay(e))continue; // под открытым листом или календарём — так задумано
     const sc=scroller(e);
@@ -115,10 +136,12 @@ function issues(){
     if(vh<.9||vw<.9)bad.push('обрезано '+Math.round(Math.min(vh,vw)*100)+'% '+nm(e));
     const x=(c.x0+c.x1)/2,y=(c.y0+c.y1)/2,h=document.elementFromPoint(x,y);
     if(!h||!(h===e||e.contains(h)||h.contains(e)||(e.matches('input,textarea')&&h.closest('.iw,.ir')===e.closest('.iw,.ir'))))bad.push('перекрыто '+nm(e)+' ← '+(h?nm(h):'пусто'));
-    if(!e.closest('.nv,p,.mt,.ch,.tl,.dp')&&!e.matches('.tl,.tb,input,textarea')&&r.height<36)bad.push('мелко '+Math.round(r.height)+' '+nm(e));
+    if(!e.closest('.nv,p,.mt,.ch,.dp')&&!e.matches('input,textarea')&&(r.height<43.5||r.width<43.5))bad.push(`тач-зона <44 (${Math.round(r.width)}×${Math.round(r.height)}) `+nm(e));
+    if(e.matches('button,a.b1,a.b2,a.b0')&&getComputedStyle(e).overflowY!=='visible'&&e.scrollHeight>e.clientHeight+2)bad.push('текст вылезает из кнопки '+nm(e));
   }
   // 2. наложения: текст на текст, текст на кнопку/иконку/картинку
   const atoms=textRects(A);
+  if(!atoms.length)bad.push('пустой экран: нет видимого текста');
   $$('#app svg,#app img,#app .ti,#app .ar,#app .ic,#app .sn,#app input.in,#app .ta').forEach(e=>{if(vis(e)&&anc(e)&&!e.closest('button svg ~ *')&&e.getBoundingClientRect().width>2)atoms.push({el:e,r:e.getBoundingClientRect(),kind:'b'})});
   const clip=new Map();const cr=x=>{if(!clip.has(x.el))clip.set(x.el,clipRect(x.el));const c=clip.get(x.el);return {x0:Math.max(x.r.left,c.x0),y0:Math.max(x.r.top,c.y0),x1:Math.min(x.r.right,c.x1),y1:Math.min(x.r.bottom,c.y1)}};
   const stickies=$$('#app *').filter(e=>vis(e)&&getComputedStyle(e).position==='sticky');
@@ -127,7 +150,7 @@ function issues(){
     const p=atoms[i],q=atoms[j];if(p.el===q.el||p.el.contains(q.el)||q.el.contains(p.el))continue;
     if(!!inOverlay(p.el)!==!!inOverlay(q.el))continue;
     if(inSticky(p.el)!==inSticky(q.el))continue; // контент прокручивается под закреплённой кнопкой — так задумано, конец проверяется ниже
-    if(p.kind==='b'&&q.kind==='b'&&(p.el.closest('.iw,.ir,.ti,.ar,.ic,.sn')===q.el.closest('.iw,.ir,.ti,.ar,.ic,.sn')))continue;
+    if(p.kind==='b'&&q.kind==='b'&&(p.el.closest('.iw,.ir,.ti,.ar,.ic,.sn,.r-srch')===q.el.closest('.iw,.ir,.ti,.ar,.ic,.sn,.r-srch')))continue;
     const A1=cr(p),B1=cr(q);const w=Math.min(A1.x1,B1.x1)-Math.max(A1.x0,B1.x0),h=Math.min(A1.y1,B1.y1)-Math.max(A1.y0,B1.y0);
     if(w>2&&h>2)bad.push('наложение '+(p.txt||nm(p.el))+' × '+(q.txt||nm(q.el)));
   }
@@ -135,7 +158,9 @@ function issues(){
   if(document.documentElement.scrollWidth>innerWidth+1)bad.push('страница шире экрана');
   for(const t of atoms){if(t.kind!=='t')continue;if(t.r.right>a.right+1||t.r.left<a.left-1)bad.push('текст за краем '+t.txt)}
   $$('#app *').forEach(e=>{if(!vis(e)||!anc(e)||e.closest('svg'))return;const s=getComputedStyle(e);
-    if(e.scrollWidth>e.clientWidth+1&&s.overflowX!=='visible'&&!e.matches('input,textarea,.ms,.mn,.ce'))bad.push('обрезан по ширине '+nm(e))});
+    if(e.scrollWidth>e.clientWidth+1&&s.overflowX!=='visible'&&!e.matches('input,textarea,.ms,.mn,.ce')){
+      bad.push((s.textOverflow==='ellipsis'?'многоточие/обрезка ':'обрезан по ширине ')+nm(e));
+    }});
   // 4. закреплённая кнопка не прячет конец содержимого: прокручиваем до конца и смотрим, что над ней
   for(const sticky of stickies){const f=sticky.parentElement;f.scrollTop=f.scrollHeight;
     const prev=[...f.children].filter(c=>c!==sticky&&vis(c)&&getComputedStyle(c).position!=='sticky'&&c.getBoundingClientRect().height>0).pop();

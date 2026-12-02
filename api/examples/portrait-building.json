@@ -1,4 +1,4 @@
 {
- "_comment": "GET /portrait, пока портрет собирается: экран S8 «Собираем портрет…», запрос повторяется.",
- "status": "building"
+  "status": "building",
+  "cycle_number": 1
 }

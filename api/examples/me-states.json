@@ -1,67 +1,182 @@
 {
- "_comment": "GET /me в каждом состоянии главной. Ключ — состояние главной из docs/handoff.md, раздел 2.",
- "A": {
-  "profile_status": "none",
-  "survey_status": "none",
-  "survey_position": null,
-  "portrait_status": "none",
-  "plan_status": "none",
-  "dog_name": null
- },
- "A2": {
-  "profile_status": "partial",
-  "survey_status": "none",
-  "survey_position": null,
-  "portrait_status": "none",
-  "plan_status": "none",
-  "dog_name": "Джесси"
- },
- "B": {
-  "profile_status": "done",
-  "survey_status": "none",
-  "survey_position": null,
-  "portrait_status": "none",
-  "plan_status": "none",
-  "dog_name": "Джесси"
- },
- "C": {
-  "profile_status": "done",
-  "survey_status": "started",
-  "survey_position": "q:12",
-  "portrait_status": "none",
-  "plan_status": "none",
-  "dog_name": "Джесси"
- },
- "D, портрет собирается": {
-  "profile_status": "done",
-  "survey_status": "done",
-  "survey_position": null,
-  "portrait_status": "building",
-  "plan_status": "none",
-  "dog_name": "Джесси"
- },
- "D, портрет не собрался": {
-  "profile_status": "done",
-  "survey_status": "done",
-  "survey_position": null,
-  "portrait_status": "failed",
-  "plan_status": "none",
-  "dog_name": "Джесси"
- },
- "E": {
-  "profile_status": "done",
-  "survey_status": "done",
-  "survey_position": null,
-  "portrait_status": "ready",
-  "plan_status": "active",
-  "dog_name": "Джесси"
- },
- "F": {
-  "profile_status": "done",
-  "survey_status": "done",
-  "survey_position": null,
-  "portrait_status": "ready",
-  "plan_status": "done",
-  "dog_name": "Джесси"
- }
+  "A_новый_после_онбординга": {
+    "email": "anna@mail.ru",
+    "onboarding_completed": true,
+    "profile_status": "none",
+    "survey_status": "none",
+    "survey_position": null,
+    "portrait_status": "none",
+    "plan_status": "none",
+    "plan_active_counts": null,
+    "recheck_status": "none",
+    "recheck_due_at": null,
+    "dog_name": null,
+    "dog_name_genitive": null,
+    "dog_sex": null
+  },
+  "A2_черновик_профиля": {
+    "email": "anna@mail.ru",
+    "onboarding_completed": true,
+    "profile_status": "partial",
+    "survey_status": "none",
+    "survey_position": null,
+    "portrait_status": "none",
+    "plan_status": "none",
+    "plan_active_counts": null,
+    "recheck_status": "none",
+    "recheck_due_at": null,
+    "dog_name": "Джесси",
+    "dog_name_genitive": "Джесси",
+    "dog_sex": "female"
+  },
+  "B_профиль_готов": {
+    "email": "anna@mail.ru",
+    "onboarding_completed": true,
+    "profile_status": "done",
+    "survey_status": "none",
+    "survey_position": null,
+    "portrait_status": "none",
+    "plan_status": "none",
+    "plan_active_counts": null,
+    "recheck_status": "none",
+    "recheck_due_at": null,
+    "dog_name": "Джесси",
+    "dog_name_genitive": "Джесси",
+    "dog_sex": "female"
+  },
+  "C_анкета_в_процессе": {
+    "email": "anna@mail.ru",
+    "onboarding_completed": true,
+    "profile_status": "done",
+    "survey_status": "started",
+    "survey_position": "q:12",
+    "portrait_status": "none",
+    "plan_status": "none",
+    "plan_active_counts": null,
+    "recheck_status": "none",
+    "recheck_due_at": null,
+    "dog_name": "Джесси",
+    "dog_name_genitive": "Джесси",
+    "dog_sex": "female"
+  },
+  "D_портрет_собирается": {
+    "email": "anna@mail.ru",
+    "onboarding_completed": true,
+    "profile_status": "done",
+    "survey_status": "done",
+    "survey_position": null,
+    "portrait_status": "building",
+    "plan_status": "none",
+    "plan_active_counts": null,
+    "recheck_status": "none",
+    "recheck_due_at": "2026-12-14T10:00:00Z",
+    "dog_name": "Джесси",
+    "dog_name_genitive": "Джесси",
+    "dog_sex": "female"
+  },
+  "D_ошибка_портрета": {
+    "email": "anna@mail.ru",
+    "onboarding_completed": true,
+    "profile_status": "done",
+    "survey_status": "done",
+    "survey_position": null,
+    "portrait_status": "failed",
+    "plan_status": "none",
+    "plan_active_counts": null,
+    "recheck_status": "none",
+    "recheck_due_at": "2026-12-14T10:00:00Z",
+    "dog_name": "Джесси",
+    "dog_name_genitive": "Джесси",
+    "dog_sex": "female"
+  },
+  "D2_портрет_готов_план_готовится": {
+    "email": "anna@mail.ru",
+    "onboarding_completed": true,
+    "profile_status": "done",
+    "survey_status": "done",
+    "survey_position": null,
+    "portrait_status": "ready",
+    "plan_status": "preparing",
+    "plan_active_counts": {
+      "in_progress": 0,
+      "new": 0
+    },
+    "recheck_status": "none",
+    "recheck_due_at": "2026-12-14T10:00:00Z",
+    "dog_name": "Джесси",
+    "dog_name_genitive": "Джесси",
+    "dog_sex": "female"
+  },
+  "E_план_активен_1_в_работе_1_новая": {
+    "email": "anna@mail.ru",
+    "onboarding_completed": true,
+    "profile_status": "done",
+    "survey_status": "done",
+    "survey_position": null,
+    "portrait_status": "ready",
+    "plan_status": "active",
+    "plan_active_counts": {
+      "in_progress": 1,
+      "new": 1
+    },
+    "recheck_status": "none",
+    "recheck_due_at": "2026-12-14T10:00:00Z",
+    "dog_name": "Джесси",
+    "dog_name_genitive": "Джесси",
+    "dog_sex": "female"
+  },
+  "E2_план_активен_две_в_работе": {
+    "email": "anna@mail.ru",
+    "onboarding_completed": true,
+    "profile_status": "done",
+    "survey_status": "done",
+    "survey_position": null,
+    "portrait_status": "ready",
+    "plan_status": "active",
+    "plan_active_counts": {
+      "in_progress": 2,
+      "new": 0
+    },
+    "recheck_status": "none",
+    "recheck_due_at": "2026-12-14T10:00:00Z",
+    "dog_name": "Джесси",
+    "dog_name_genitive": "Джесси",
+    "dog_sex": "female"
+  },
+  "E_месяц_подошла_повторная_анкета": {
+    "email": "anna@mail.ru",
+    "onboarding_completed": true,
+    "profile_status": "done",
+    "survey_status": "done",
+    "survey_position": null,
+    "portrait_status": "ready",
+    "plan_status": "active",
+    "plan_active_counts": {
+      "in_progress": 1,
+      "new": 1
+    },
+    "recheck_status": "due",
+    "recheck_due_at": "2026-12-14T10:00:00Z",
+    "dog_name": "Джесси",
+    "dog_name_genitive": "Джесси",
+    "dog_sex": "female"
+  },
+  "F_этап_маршрута_пройден": {
+    "email": "anna@mail.ru",
+    "onboarding_completed": true,
+    "profile_status": "done",
+    "survey_status": "done",
+    "survey_position": null,
+    "portrait_status": "ready",
+    "plan_status": "stage_done",
+    "plan_active_counts": {
+      "in_progress": 0,
+      "new": 0
+    },
+    "recheck_status": "done",
+    "recheck_due_at": "2027-01-13T10:00:00Z",
+    "dog_name": "Джесси",
+    "dog_name_genitive": "Джесси",
+    "dog_sex": "female"
+  }
 }

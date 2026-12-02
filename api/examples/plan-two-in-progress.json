@@ -1,0 +1,40 @@
+{
+  "status": "active",
+  "week": 1,
+  "not_fit_left": 2,
+  "active": [
+    {
+      "id": "r1",
+      "category": "home",
+      "category_title": "Для дома",
+      "category_color": "#cfe8f8",
+      "category_image_url": "https://cdn.hvostun.pro/assets/categories/cat-home.svg",
+      "title": "Подготовьте дом к появлению и адаптации собаки",
+      "status": "in_progress",
+      "why_for_dog": "По ответам анкеты Джесси активно исследует квартиру и легко возбуждается от новых стимулов — безопасная среда снизит повод для запретов и одёргиваний.",
+      "checked": 4,
+      "total": 6,
+      "returned": false
+    },
+    {
+      "id": "r2",
+      "category": "rest",
+      "category_title": "Отдых",
+      "category_color": "#dedaf7",
+      "category_image_url": "https://cdn.hvostun.pro/assets/categories/cat-rest.svg",
+      "title": "Обустройте спокойное и безопасное место для отдыха",
+      "status": "in_progress",
+      "why_for_dog": "У Джесси повышенная настороженность к домашним звукам и перемещениям — собственное неприкосновенное укрытие поможет нервной системе сбрасывать напряжение через сон.",
+      "checked": 2,
+      "total": 5,
+      "returned": false
+    }
+  ],
+  "passed": [],
+  "can_return": false,
+  "summary": {
+    "helped": 0,
+    "partial": 0,
+    "not_fit": 0
+  }
+}

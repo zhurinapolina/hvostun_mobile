@@ -349,6 +349,27 @@ form.mn>.fl:has(.cal):not(:first-child),form.mn>fieldset:nth-of-type(n+3):last-o
 
 /* «Следующий шаг» — подсказка, не нажимается: без стрелки и ссылки */
 div.nx{flex:none;flex-direction:row;align-items:center;gap:16px;padding:18px 16px 18px 20px;color:#fbf6ec;cursor:default}
+/* ===== ДС v3 · единые правила (этап 2) ===== */
+:root{--blue:#3352a3;--navy:#24397a;--lime:#e3f4a2;--sky:#cfe8f8;--lilac:#dedaf7;--mist:#e4f1fa;--logo:#8cc8ee;--sky-on-blue:#a9d8f5;--cream:#fbf6ec;--ink:#1b2440;--sub:#59617f;--sub2:#48506e;--off:#a9adbf;--sunken:#f8f6f0;--surface:#ffffff;--s4:4px;--s8:8px;--s12:12px;--s16:16px;--s24:24px;--s32:32px;--s40:40px;--r-box:8px;--r-ctl:12px;--r-card:16px;--r-sheet:24px;--r-pill:999px;--h-ctl:52px;--tap:44px;--t-display:46px;--t-h1:36px;--t-h2:20px;--t-body:16px;--t-label:14px;--t-caption:12px}
+.b1,.b2,.b0,.g .b1,.g .b2,.g .b0,.r-pn .b1,.r-pn .b2,.r-fb .b1,.r-fb .b2,.b1.sm,.b2.sm,.fb .b1{min-height:var(--h-ctl);border-radius:var(--r-ctl);font-size:var(--t-body);font-weight:600}
+.b0{background:var(--sunken);color:var(--sub);box-shadow:none}
+.g .b0,.ph.g .b0{background:var(--navy);color:var(--sky-on-blue);box-shadow:none}
+.in::placeholder,.ta::placeholder,textarea::placeholder{color:var(--sub);opacity:1}
+.miss>label,.miss>legend,.miss>.et,.mt .et,.ma[role=alert] .et,.r-err .tt{color:var(--blue)}
+.r-ur-h{color:var(--navy)}
+.miss .in,.in.er{box-shadow:inset 0 0 0 2px var(--blue)!important}
+.g .in.er,.g .r-otp-c.er,.r-otp-c.er{background:var(--cream);color:var(--ink);box-shadow:0 0 0 2px var(--sky)!important}
+.g .pl[role=alert],.pl[role=alert]{background:var(--sky);color:var(--navy)}
+.g .mn{padding-left:var(--s16);padding-right:var(--s16)}
+.ch{gap:var(--s12)}
+.ch input[type=checkbox]{width:24px;height:24px;border-radius:var(--r-box)}
+.nv{grid-template-columns:repeat(5,minmax(0,1fr))}
+.nv a{font-size:var(--t-caption)}
+.nv a.on{color:var(--navy);font-weight:600}
+.nv a.on::before{background-color:var(--lime)}
+.aiw{font-size:var(--t-caption);color:var(--sub)}
+.r-bs{padding:var(--s12) var(--s16) var(--s24);gap:var(--s16)}
+/* ===== /ДС v3 ===== */
 </style>
 </div>
 <div class="bd" style="width: 2238px; height: 1008px">

@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Хвостун · мобильная версия</title>
+<title>Хвостун · мобильная версия (Пилот v2 · ДС v3)</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Oswald:wght@700&display=swap">
 <style>
-:root{--blue:#3352a3;--ink:#1b2440;--sub:#59617f;--logo:#8cc8ee}
+:root{--blue:#3352a3;--ink:#1b2440;--sub:#59617f;--logo:#24397a}
 body{margin:0;font-family:Onest,system-ui,sans-serif;color:var(--ink);background:#fff}
-main{max-width:720px;margin:0 auto;padding:40px 16px 64px}
+main{max-width:740px;margin:0 auto;padding:40px 16px 64px}
 h1{font-family:Oswald,Impact,sans-serif;font-size:48px;line-height:.95;text-transform:uppercase;color:var(--logo);margin:0 0 8px}
 p{color:var(--sub);line-height:1.5}
 h2{font-size:17px;margin:32px 0 12px}
@@ -13,12 +13,59 @@ ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 a{display:block;padding:14px 16px;border-radius:16px;background:#fff;color:var(--ink);text-decoration:none;font-weight:500;box-shadow:0 1px 2px rgba(27,36,64,.06),0 6px 14px -6px rgba(27,36,64,.18)}
 a.main{background:var(--blue);color:#fbf6ec;font-weight:600}
 </style></head><body><main>
-<h1>Хвостун</h1>
-<p>Мобильная версия: кликабельный прототип полного пути, экраны новой палитры, дизайн-система и всё для разработки. Источник правды — холст «Хвостун — макеты», вкладка «Дизайн · новые цвета».</p>
-<h2>Прототип</h2><ul><li><a class="main" href="prototype/index.html">Кликабельный адаптивный прототип полного пути</a></li><li><a href="prototype/test.html">Тот же прототип без пульта — для тестов с пользователями</a></li></ul>
-<h2>Разработка</h2><ul><li><a class="main" href="AGENTS.md">Как перенести интерфейс без искажений и подключить сервер</a></li><li><a href="docs/handoff.md">Передача в разработку: экраны, данные, правила, запросы</a></li><li><a href="api/openapi.yaml">Описание запросов к серверу</a></li><li><a href="api/examples/">Примеры ответов сервера</a></li><li><a href="handoff/README.md">Эталоны всех экранов и состояний</a></li></ul>
-<h2>Экраны · 390</h2><ul><li><a href="mockups/V-Main.dc.html">S1–S2 · Приветствие и вход</a></li><li><a href="mockups/V-M-S2-oshibki.dc.html">S2 · Ошибка входа</a></li><li><a href="mockups/V-M-S3-AC.dc.html">S3 · Главная до плана в новом виде: состояния A, A2, B, C</a></li><li><a href="mockups/V-M-S3-EF.dc.html">S3 · Главная после анкеты: состояния D, E и F</a></li><li><a href="mockups/V-M-S4.dc.html">S4 · Профиль: форма</a></li><li><a href="mockups/V-M-S4-pustye.dc.html">S4 · «Готово» неактивна, пока форма не заполнена</a></li><li><a href="mockups/V-M-S4b-portret.dc.html">S4b · Профиль в новом виде: после формы и после анкеты</a></li><li><a href="mockups/V-M-S5-S9.dc.html">S5 · Вход в анкету</a></li><li><a href="mockups/V-M-S7-vvedenie.dc.html">S7 · Анкета: раздел 1 «Введение», один экран</a></li><li><a href="mockups/V-M-S7.dc.html">S7 · Анкета: разделы C-BARQ 2–8, 42 вопроса</a></li><li><a href="mockups/V-M-S7-perebivki.dc.html">S7 · Перебивки всех 8 разделов</a></li><li><a href="mockups/V-M-S8.dc.html">S8 · Портрет готов</a></li><li><a href="mockups/V-M-S9-plan.dc.html">S9 · План адаптации</a></li><li><a href="mockups/V-M-S12-1.dc.html">S12 · Рекомендация: «Проверьте, готов ли дом для собаки», все состояния</a></li><li><a href="mockups/V-M-S12-2.dc.html">S12 · Рекомендация: «Создайте безопасное место», все состояния панели</a></li><li><a href="mockups/V-M-S12-3-5.dc.html">S12 · Рекомендации 3–5: проверка шаблона на текстах</a></li><li><a href="mockups/V-M-S13-S14.dc.html">S13, S14 · Отметка результата и «Маршрут пройден»</a></li><li><a href="mockups/V-M-C1-C3.dc.html">S10 · Чат C1–C3</a></li><li><a href="mockups/V-M-C4-C7.dc.html">S10 · Чат C4–C7</a></li><li><a href="mockups/V-M-C8-C12.dc.html">S10 · Чат C8, C9</a></li><li><a href="mockups/V-M-global.dc.html">E6 · Сервис недоступен</a></li><li><a href="mockups/V-M-S7-r2.dc.html">S7 · Раздел 2 «Возбудимость» · 2 вопроса</a></li><li><a href="mockups/V-M-S7-r3.dc.html">S7 · Раздел 3 «Агрессия» · 10 вопросов</a></li><li><a href="mockups/V-M-S7-r4.dc.html">S7 · Раздел 4 «Страх и тревожность» · 9 вопросов</a></li><li><a href="mockups/V-M-S7-r5.dc.html">S7 · Раздел 5 «Поведение, когда собака остаётся одна» · 3 вопроса</a></li><li><a href="mockups/V-M-S7-r6.dc.html">S7 · Раздел 6 «Привязанность и поиск внимания» · 2 вопроса</a></li><li><a href="mockups/V-M-S7-r7.dc.html">S7 · Раздел 7 «Дрессируемость» · 3 вопроса</a></li><li><a href="mockups/V-M-S7-r8.dc.html">S7 · Раздел 8 «Разное» · 13 вопросов</a></li></ul>
-<h2>Дизайн-система</h2><ul><li><a href="design-system/N-DS.dc.html">Дизайн-система 2 · новые цвета</a></li><li><a href="design-system/N-DS-plan.dc.html">Дополнение: портрет и маршрут рекомендаций</a></li><li><a href="design-system/hvostun-design-system.md">Описание для разработки и генерации (Markdown)</a></li></ul>
-<h2>Варианты, из которых выбирали</h2><ul><li><a href="mockups/variants/V-Perebivka-var.dc.html">Перебивка · варианты цвета</a></li><li><a href="mockups/variants/V-Ten-var.dc.html">Выбранное · без тени и с тенью: вопрос анкеты</a></li><li><a href="mockups/variants/V-Ten-var2.dc.html">Выбранное · без тени и с тенью: чипы</a></li><li><a href="mockups/variants/N-Icons.dc.html">Иконки · рисованные варианты</a></li></ul>
-<h2>Архив · прежние экраны, в прототип не идут</h2><ul><li><a href="mockups/V-M-S3.dc.html">S3 · Главная, состояния A, A2, B, C, D</a></li><li><a href="mockups/V-M-S4-dop.dc.html">S4b · Вкладка «Профиль»</a></li></ul>
+<h1>Хвостун · Пилот v2</h1>
+<p>Мобильная версия (Пилот v2 · ДС v3): вход по Email OTP, онбординг поддержки, раздел «Полезное» (3 статьи, открыт сразу), профиль питомца (read-only после сохранения), анкета C-BARQ (42 вопроса), портрет по 4 рубрикам, план адаптации (2 активные 6-блочные рекомендации одновременно, 8 категорий с цветом и иллюстрацией с бэкенда), повторный замер через месяц (итоги 0–4 до 3 доменов → тарифы → «Сервис в разработке») и ИИ-чат.</p>
+
+<h2>Прототип</h2><ul>
+<li><a class="main" href="prototype/index.html">Кликабельный адаптивный прототип полного пути (Пилот v2)</a></li>
+<li><a href="prototype/test.html">Тот же прототип без пульта — для тестов с пользователями</a></li>
+<li><a href="mockups/index.html">Витрина макетов с живым предпросмотром</a></li>
+</ul>
+
+<h2>Для бэкенд-разработчика</h2><ul>
+<li><a class="main" href="api/openapi.yaml">Контракт API — OpenAPI 3.0.3 (v2.1.0)</a></li>
+<li><a href="docs/backend-system-analysis.md">Системный анализ бэкенда (БД, C-BARQ, стейт-машины, тесты, открытые вопросы)</a></li>
+<li><a href="api/examples/">24 проверенных примера JSON-ответов сервера по всем состояниям</a></li>
+<li><a href="mockups/categories-preview.html">Справочник 8 категорий (HEX-цвета + SVG-иллюстрации cat-*.svg)</a></li>
+</ul>
+
+<h2>Для фронтенд-разработчика</h2><ul>
+<li><a class="main" href="handoff/README.md">Карта всех поэкранных HTML-эталонов (390×844, 320×568, 667×375, клавиатура)</a></li>
+<li><a href="docs/handoff.md">Карта экранов, разделение ответственности Фронт vs Бэк и продуктовые правила</a></li>
+<li><a href="AGENTS.md">Инструкция переноса 1:1 и промпты для ИИ-ассистентов</a></li>
+<li><a href="design-system/hvostun-design-system.md">Дизайн-система v3 (токены, сетка 16 px, статусы, компоненты)</a></li>
+</ul>
+
+<h2>Обзорные доски макетов · 390 px</h2><ul>
+<li><a href="mockups/V-Main.dc.html">S1–S2 · Приветствие и вход / регистрация по Email OTP</a></li>
+<li><a href="mockups/V-M-S2-oshibki.dc.html">S2 · Ошибки OTP: неверный код (E2), лимит (E3), истекла сессия (E5)</a></li>
+<li><a href="mockups/V-M-S2-onb.dc.html">ONB 1–3 · Бережный онбординг «Вы взяли собаку»</a></li>
+<li><a href="mockups/V-M-S3-AC.dc.html">S3 · Главная до плана (5 вкладок меню, открытое «Полезное»): A, A2, B, C</a></li>
+<li><a href="mockups/V-M-S3-EF.dc.html">S3 · Главная после анкеты: D, E (единая плашка плана), E-месяц и F</a></li>
+<li><a href="mockups/V-M-Baza.dc.html">Полезное · Каталог (3 статьи пилота) и статья-памятка</a></li>
+<li><a href="mockups/V-M-S4.dc.html">S4 · Профиль питомца: форма</a></li>
+<li><a href="mockups/V-M-S4-pustye.dc.html">S4 · Валидация формы профиля</a></li>
+<li><a href="mockups/V-M-S4b-portret.dc.html">S4b · Вкладка «Профиль»: параметры, итоги, портрет (4 рубрики) и аккаунт</a></li>
+<li><a href="mockups/V-M-S5-S9.dc.html">S5 / S5r · Вход в первичную и повторную анкету</a></li>
+<li><a href="mockups/V-M-S7-vvedenie.dc.html">S7 · Раздел 1 «Введение» и короткая сверка за месяц</a></li>
+<li><a href="mockups/V-M-S7.dc.html">S7 · Анкета C-BARQ: разделы 2–8 (42 вопроса)</a></li>
+<li><a href="mockups/V-M-S7-perebivki.dc.html">S7 · 8 поддерживающих перебивок</a></li>
+<li><a href="mockups/V-M-S8.dc.html">S8 · Портрет собирается, готов, ошибка</a></li>
+<li><a href="mockups/V-M-S8-dinamika.dc.html">S8d / S8c / pay / wip · Итоги месяца (0–4, до 3 доменов), спокойный месяц, тарифы и заглушка</a></li>
+<li><a href="mockups/V-M-S9-plan.dc.html">S9 · План адаптации (2 активные рекомендации, свёрнутые пройденные, лимит 2/мес)</a></li>
+<li><a href="mockups/V-M-S12-1.dc.html">S12 · Карточка рекомендации: 6-блочная структура, плоский чек-лист, иконка чата</a></li>
+<li><a href="mockups/V-M-S12-2.dc.html">S12 · Карточка рекомендации: состояния панели действий и блок сроков</a></li>
+<li><a href="mockups/V-M-S12-3-5.dc.html">S12 · Рекомендации 3–5: проверка 6-блочного шаблона</a></li>
+<li><a href="mockups/V-M-S13-S14.dc.html">S13, S14 · Шторка «Как прошло?» и экран «Прошёл месяц»</a></li>
+<li><a href="mockups/V-M-C1-C3.dc.html">S10 · ИИ-чат: контекст собаки, списки в ответах и оценка</a></li>
+<li><a href="mockups/V-M-C4-C7.dc.html">S10 · Чат C4–C7: типы ответов и срочная ветеринарная помощь</a></li>
+<li><a href="mockups/V-M-C8-C12.dc.html">S10 · Чат C8–C9: ошибки отправки и таймаут</a></li>
+<li><a href="mockups/V-M-global.dc.html">E6 · Сервис временно недоступен</a></li>
+</ul>
+
+<h2>Дизайн-система</h2><ul>
+<li><a href="design-system/N-DS.dc.html">Дизайн-система · палитра и иллюстрации DiCreate</a></li>
+<li><a href="design-system/N-DS-plan.dc.html">Дополнение · портрет и 6-блочный маршрут рекомендаций</a></li>
+<li><a href="design-system/hvostun-design-system.md">Описание для разработки и генерации (Markdown)</a></li>
+</ul>
 </main></body></html>

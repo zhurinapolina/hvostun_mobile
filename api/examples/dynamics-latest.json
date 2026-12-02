@@ -1,0 +1,35 @@
+{
+  "status": "ready",
+  "cycle_number": 2,
+  "period_label": "Месяц 1 → Месяц 2",
+  "prev_date": "2026-11-14",
+  "curr_date": "2026-12-14",
+  "summary": "За месяц снизилось напряжение в быту и на прогулках — Джесси стала спокойнее реагировать на привычные ситуации.",
+  "unchanged_count": 12,
+  "changes": [
+    {
+      "code": "Separation_related_behavior",
+      "title": "Спокойствие, когда остаётся одна",
+      "direction": "improved",
+      "prev_score": 3.4,
+      "curr_score": 2.1,
+      "delta": -1.3
+    },
+    {
+      "code": "Excitability",
+      "title": "Возбудимость",
+      "direction": "improved",
+      "prev_score": 3.1,
+      "curr_score": 2.2,
+      "delta": -0.9
+    },
+    {
+      "code": "Nonsocial_fear",
+      "title": "Реакция на громкие звуки и новое",
+      "direction": "improved",
+      "prev_score": 2.8,
+      "curr_score": 1.9,
+      "delta": -0.9
+    }
+  ]
+}

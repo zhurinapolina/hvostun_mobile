@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S2a · Вход — Исправленный макет (375 pt)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oswald:wght@600;700&display=swap">
+<style>
+:root {
+  /* Сетка и размеры экрана (1 pt = 1 CSS px в 1x макете) */
+  --screen-w: 375px;
+  --screen-h: 812px;
+  --safe-top: 44px;
+  --safe-bottom: 34px;
+  --grid-margin: 16px;
+
+  /* Шкала отступов (только 4/8/12/16/24/32/40) */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+
+  /* Группировка */
+  --gap-back-h1: var(--space-24);
+  --gap-h1-body: var(--space-12);
+  --gap-within-group: var(--space-8);
+  --gap-between-groups: var(--space-24);
+  --gap-before-cta: var(--space-32);
+  --gap-checkbox-text: var(--space-12);
+
+  /* Типографика (H1 > Body > Label >= Caption) */
+  --font-display: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  --font-sans: 'Onest', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --h1-size: 36px;
+  --h1-lh: 40px;
+  --h1-weight: 700;
+
+  --body-size: 16px;
+  --body-lh: 24px;
+  --body-weight: 400;
+
+  --label-size: 14px;
+  --label-lh: 20px;
+  --label-weight: 600;
+
+  --caption-size: 14px;
+  --caption-lh: 20px;
+  --caption-weight: 400;
+
+  /* Компоненты */
+  --control-h: 52px;
+  --control-r: 12px;
+  --checkbox-size: 24px;
+  --checkbox-r: 8px;
+  --tap-min: 44px;
+
+  /* Цвета строго из дизайн-системы (design-system/hvostun-design-system.md) */
+  --blue: #3352a3;              /* экран входа */
+  --navy: #24397a;              /* текст на лайме, неактивная кнопка на синем */
+  --lime: #e3f4a2;              /* активная кнопка и ссылка на синем */
+  --sky: #cfe8f8;               /* единый цвет ошибок входа (5.93:1 на #3352a3) */
+  --sky-on-blue: #a9d8f5;       /* заголовок H1 и подписи на синем (4.81:1 на #3352a3) */
+  --cream: #fbf6ec;             /* текст и поля на синем экране (6.78:1 на #3352a3) */
+  --surface: #ffffff;           /* кнопка «Назад» */
+  --ink: #1b2440;               /* текст в поле и иконка «Назад» */
+  --sub: #59617f;               /* плейсхолдер (5.65:1 на #fbf6ec) */
+
+  --bg-brand: var(--blue);
+  --text-h1: var(--sky-on-blue);
+  --text-body: var(--cream);
+  --text-link: var(--lime);
+  --text-error: var(--sky);
+  --border-error: var(--sky);
+
+  --surface-input: var(--cream);
+  --text-input: var(--ink);
+  --text-placeholder: var(--sub);
+
+  --btn-active-bg: var(--lime);
+  --btn-active-fg: var(--navy);         /* 9.13:1 */
+
+  --btn-disabled-bg: var(--navy);       /* #24397a — из ДС */
+  --btn-disabled-fg: var(--sky-on-blue);/* #a9d8f5 — 7.01:1 на #24397a */
+
+  --back-bg: var(--surface);
+  --back-fg: var(--ink);                /* 15.30:1 */
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 32px 24px;
+  background: #ecebe5;
+  color: #1b2440;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.board {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: var(--screen-w);
+}
+
+.col-head {
+  font-size: 14px;
+  line-height: 20px;
+}
+.col-head b { display: block; font-weight: 600; color: #1b2440; }
+.col-head span { color: #59617f; }
+
+/* Экран 375 x 812 pt */
+.screen {
+  position: relative;
+  width: var(--screen-w);
+  height: var(--screen-h);
+  background: var(--bg-brand);
+  border-radius: 40px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 12px 32px rgba(27, 36, 64, 0.14);
+}
+
+/* Status bar (safe area top 44 pt) */
+.statusbar {
+  flex: none;
+  height: var(--safe-top);
+  padding: 12px var(--grid-margin) 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-body);
+}
+
+/* Основная область: единая сетка 16 pt слева и справа */
+.content {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-8) var(--grid-margin) 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Кнопка «Назад» 44 x 44 pt на левой линии x = 16 pt */
+.back-btn {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border: 0;
+  border-radius: 999px;
+  background: var(--back-bg);
+  color: var(--back-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* Заголовок H1 */
+.h1 {
+  margin: var(--gap-back-h1) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--h1-size);
+  line-height: var(--h1-lh);
+  font-weight: var(--h1-weight);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  color: var(--text-h1);
+}
+
+/* Описание Body */
+.body {
+  margin: var(--gap-h1-body) 0 0;
+  font-size: var(--body-size);
+  line-height: var(--body-lh);
+  font-weight: var(--body-weight);
+  color: var(--text-body);
+}
+
+/* Группа поля */
+.field {
+  margin-top: var(--gap-between-groups);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-within-group);
+}
+
+.label {
+  font-size: var(--label-size);
+  line-height: var(--label-lh);
+  font-weight: var(--label-weight);
+  color: var(--text-body);
+}
+
+.input {
+  width: 100%;
+  height: var(--control-h);
+  padding: 0 var(--space-16);
+  border: 0;
+  border-radius: var(--control-r);
+  background: var(--surface-input);
+  color: var(--text-input);
+  font-family: var(--font-sans);
+  font-size: var(--body-size);
+  line-height: var(--body-lh);
+  outline: none;
+}
+.input::placeholder {
+  color: var(--text-placeholder);
+  opacity: 1;
+}
+.input.is-error {
+  box-shadow: 0 0 0 2px var(--border-error);
+}
+
+/* Ошибка под полем: Caption, отступ 8 pt */
+.error-msg {
+  margin: 0;
+  font-size: var(--caption-size);
+  line-height: var(--caption-lh);
+  font-weight: var(--caption-weight);
+  color: var(--text-error);
+}
+
+/* Группа согласия: чекбокс 24 pt по центру 1-й строки текста, отступ 12 pt, тап >= 44 pt */
+.consent {
+  margin-top: var(--gap-between-groups);
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap-checkbox-text);
+  cursor: pointer;
+}
+
+.checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
+  margin: 0;
+  border: 0;
+  border-radius: var(--checkbox-r);
+  background-color: var(--surface-input);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 16px 16px;
+  cursor: pointer;
+}
+.checkbox:checked {
+  background-color: var(--btn-active-bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2324397a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+
+/* 1-я строка 20 pt с padding-top 2 pt => центр 1-й строки на 12 pt = центру чекбокса 24 pt */
+.consent-text {
+  padding-top: 2px;
+  font-size: var(--caption-size);
+  line-height: var(--caption-lh);
+  font-weight: var(--caption-weight);
+  color: var(--text-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Нижний док с основной кнопкой (safe area + 16 pt) */
+.cta-dock {
+  margin-top: auto;
+  padding: var(--gap-before-cta) var(--grid-margin) calc(var(--safe-bottom) + var(--space-16));
+}
+
+/* При открытой клавиатуре кнопка поднимается на 16 pt над клавиатурой */
+.screen.kb-open .cta-dock {
+  padding-bottom: var(--space-16);
+}
+
+.btn {
+  width: 100%;
+  height: var(--control-h);
+  border-radius: var(--control-r);
+  border: 0;
+  font-family: var(--font-sans);
+  font-size: var(--body-size);
+  line-height: var(--body-lh);
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn.is-active {
+  background: var(--btn-active-bg);
+  color: var(--btn-active-fg);
+}
+.btn.is-disabled {
+  background: var(--btn-disabled-bg);
+  color: var(--btn-disabled-fg);
+  cursor: default;
+}
+
+/* Имитация системной клавиатуры iOS (292 pt) для состояния (б) */
+.keyboard {
+  flex: none;
+  height: 292px;
+  background: #d1d5db;
+  padding: 8px 4px var(--safe-bottom);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kb-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.kb-key {
+  height: 42px;
+  min-width: 31px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1b2440;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+.kb-key.wide { flex: 1; max-width: 180px; font-size: 14px; }
+.kb-key.fn { background: #aeb3be; min-width: 44px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="board">
+
+  <!-- (а) По умолчанию, кнопка неактивна -->
+  <div class="col">
+    <div class="col-head">
+      <b>(а) По умолчанию</b>
+      <span>Кнопка неактивна (--navy / --sky-on-blue, 7.01:1), внизу (safe area + 16 pt)</span>
+    </div>
+    <section class="screen" aria-label="Состояние по умолчанию">
+      <div class="statusbar"><span>9:41</span><span>5G · 100%</span></div>
+      <div class="content">
+        <button class="back-btn" type="button" aria-label="Назад">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        </button>
+        <h1 class="h1">Вход</h1>
+        <p class="body">Введите эл. почту — отправим код для входа. Если вы здесь впервые, создадим аккаунт.</p>
+        <div class="field">
+          <label class="label" for="em-a">Эл. почта</label>
+          <input class="input" id="em-a" type="email" placeholder="name@example.ru" readonly>
+        </div>
+        <label class="consent" for="ch-a">
+          <input class="checkbox" id="ch-a" type="checkbox">
+          <span class="consent-text">Даю согласие на обработку персональных данных</span>
+        </label>
+      </div>
+      <div class="cta-dock">
+        <button class="btn is-disabled" type="button" disabled>Получить код</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- (б) E-mail введён, галочка стоит, клавиатура открыта -->
+  <div class="col">
+    <div class="col-head">
+      <b>(б) Заполнено + клавиатура</b>
+      <span>Кнопка активна (9.13:1), поднята на 16 pt над клавиатурой</span>
+    </div>
+    <section class="screen kb-open" aria-label="Состояние с открытой клавиатурой">
+      <div class="statusbar"><span>9:41</span><span>5G · 100%</span></div>
+      <div class="content">
+        <button class="back-btn" type="button" aria-label="Назад">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        </button>
+        <h1 class="h1">Вход</h1>
+        <p class="body">Введите эл. почту — отправим код для входа. Если вы здесь впервые, создадим аккаунт.</p>
+        <div class="field">
+          <label class="label" for="em-b">Эл. почта</label>
+          <input class="input" id="em-b" type="email" value="anna@mail.ru" readonly>
+        </div>
+        <label class="consent" for="ch-b">
+          <input class="checkbox" id="ch-b" type="checkbox" checked>
+          <span class="consent-text">Даю согласие на обработку персональных данных</span>
+        </label>
+      </div>
+      <div class="cta-dock">
+        <button class="btn is-active" type="button">Получить код</button>
+      </div>
+      <div class="keyboard" aria-hidden="true">
+        <div class="kb-row"><span class="kb-key">q</span><span class="kb-key">w</span><span class="kb-key">e</span><span class="kb-key">r</span><span class="kb-key">t</span><span class="kb-key">y</span><span class="kb-key">u</span><span class="kb-key">i</span><span class="kb-key">o</span><span class="kb-key">p</span></div>
+        <div class="kb-row"><span class="kb-key">a</span><span class="kb-key">s</span><span class="kb-key">d</span><span class="kb-key">f</span><span class="kb-key">g</span><span class="kb-key">h</span><span class="kb-key">j</span><span class="kb-key">k</span><span class="kb-key">l</span></div>
+        <div class="kb-row"><span class="kb-key fn">⇧</span><span class="kb-key">z</span><span class="kb-key">x</span><span class="kb-key">c</span><span class="kb-key">v</span><span class="kb-key">b</span><span class="kb-key">n</span><span class="kb-key">m</span><span class="kb-key fn">⌫</span></div>
+        <div class="kb-row"><span class="kb-key fn">123</span><span class="kb-key">@</span><span class="kb-key wide">пробел</span><span class="kb-key">.</span><span class="kb-key fn">Готово</span></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- (в) Ошибка «Неверный формат почты» -->
+  <div class="col">
+    <div class="col-head">
+      <b>(в) Ошибка формата почты</b>
+      <span>Ошибка --sky (#cfe8f8) без красного, отступ 8 pt, контраст 5.93:1</span>
+    </div>
+    <section class="screen" aria-label="Состояние ошибки">
+      <div class="statusbar"><span>9:41</span><span>5G · 100%</span></div>
+      <div class="content">
+        <button class="back-btn" type="button" aria-label="Назад">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        </button>
+        <h1 class="h1">Вход</h1>
+        <p class="body">Введите эл. почту — отправим код для входа. Если вы здесь впервые, создадим аккаунт.</p>
+        <div class="field">
+          <label class="label" for="em-c">Эл. почта</label>
+          <input class="input is-error" id="em-c" type="email" value="anna@mail" aria-invalid="true" readonly>
+          <p class="error-msg" role="alert">Неверный формат почты</p>
+        </div>
+        <label class="consent" for="ch-c">
+          <input class="checkbox" id="ch-c" type="checkbox" checked>
+          <span class="consent-text">Даю согласие на обработку персональных данных</span>
+        </label>
+      </div>
+      <div class="cta-dock">
+        <button class="btn is-disabled" type="button" disabled>Получить код</button>
+      </div>
+    </section>
+  </div>
+
+</div>
+</body>
+</html>

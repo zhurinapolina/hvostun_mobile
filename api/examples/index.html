@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Хвостун · 24 JSON-примера API (OpenAPI v2.1.0)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Oswald:wght@700&display=swap">
+<style>
+:root{--blue:#3352a3;--ink:#1b2440;--sub:#59617f;--navy:#24397a}
+body{margin:0;font-family:Onest,system-ui,sans-serif;color:var(--ink);background:#fff}
+main{max-width:780px;margin:0 auto;padding:36px 16px 64px}
+h1{font-family:Oswald,Impact,sans-serif;font-size:38px;line-height:1;text-transform:uppercase;color:var(--navy);margin:0 0 8px}
+p{color:var(--sub);line-height:1.5;margin:0 0 24px}
+ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+a{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:16px;background:#fff;color:var(--ink);text-decoration:none;box-shadow:0 1px 2px rgba(27,36,64,.06),0 6px 14px -6px rgba(27,36,64,.16)}
+a b{font-size:15px;color:var(--navy)}
+a span{font-size:13px;color:var(--sub)}
+code{background:#e4f1fa;color:var(--navy);padding:1px 6px;border-radius:6px;font-size:12px}
+.back{display:inline-flex;margin-bottom:16px;font-size:14px;color:var(--blue);font-weight:600;box-shadow:none;padding:0}
+</style></head><body><main>
+<a class="back" href="../../index.html">← К хабу проекта</a>
+<h1>API Examples (24 JSON)</h1>
+<p>Все 24 примера строго валидированы по контракту <a href="../openapi.yaml" style="display:inline;padding:0;box-shadow:none;color:var(--blue);font-weight:600">openapi.yaml</a> (v2.1.0, <code>additionalProperties: false</code>).</p>
+<ul>
+<li><a href="chat-messages.json"><b>chat-messages.json</b> <span><code>/chat/messages</code> — История ИИ-чата с прикреплённым контекстом рекомендации (S12)</span></a></li>
+<li><a href="dynamics-calm.json"><b>dynamics-calm.json</b> <span><code>DynamicsReport</code> — Итоги месяца без значимых изменений (changes = [], экран S8c)</span></a></li>
+<li><a href="dynamics-latest.json"><b>dynamics-latest.json</b> <span><code>DynamicsReport</code> — Итоги месяца в шкале 0–4 (3 значимых домена, экран S8d)</span></a></li>
+<li><a href="error-not-fit-limit.json"><b>error-not-fit-limit.json</b> <span><code>Error</code> — Ошибка 409 not_fit_limit при исчерпании лимита 2 пропуска в месяц</span></a></li>
+<li><a href="knowledge-articles.json"><b>knowledge-articles.json</b> <span><code>/knowledge/articles</code> — Раздел «Полезное» — 3 статьи пилота с category_color</span></a></li>
+<li><a href="me-states.json"><b>me-states.json</b> <span><code>Me (карта состояний)</code> — Все состояния GET /me от A до F (включая D_ошибка_портрета и E2)</span></a></li>
+<li><a href="plan-done.json"><b>plan-done.json</b> <span><code>Plan</code> — Месяц завершён (stage_done, сводка результатов)</span></a></li>
+<li><a href="plan-in-progress.json"><b>plan-in-progress.json</b> <span><code>Plan</code> — 1 рекомендация в работе + 1 новая</span></a></li>
+<li><a href="plan-limit.json"><b>plan-limit.json</b> <span><code>Plan</code> — Исчерпан лимит 2 «Не подошла» за месяц (not_fit_left = 0)</span></a></li>
+<li><a href="plan-mid.json"><b>plan-mid.json</b> <span><code>Plan</code> — Середина этапа: 2 активные + 2 пройденные (свёрнуты)</span></a></li>
+<li><a href="plan-new.json"><b>plan-new.json</b> <span><code>Plan</code> — Выданы первые 2 рекомендации в статусе «Новая»</span></a></li>
+<li><a href="plan-preparing.json"><b>plan-preparing.json</b> <span><code>Plan</code> — Портрет готов, первые рекомендации подбираются</span></a></li>
+<li><a href="plan-returned.json"><b>plan-returned.json</b> <span><code>Plan</code> — Отложенная рекомендация возвращена в работу (returned = true, 1-й в active[])</span></a></li>
+<li><a href="plan-two-in-progress.json"><b>plan-two-in-progress.json</b> <span><code>Plan</code> — Обе активные рекомендации одновременно в работе</span></a></li>
+<li><a href="portrait-building.json"><b>portrait-building.json</b> <span><code>Portrait</code> — Портрет собирается (status = building)</span></a></li>
+<li><a href="portrait-ready.json"><b>portrait-ready.json</b> <span><code>Portrait</code> — Готовый портрет собаки (4 рубрики, cycle_number = 1)</span></a></li>
+<li><a href="profile.json"><b>profile.json</b> <span><code>Profile</code> — Заполненный профиль питомца (read-only в пилоте)</span></a></li>
+<li><a href="recommendation-helped.json"><b>recommendation-helped.json</b> <span><code>Recommendation</code> — Пройденная рекомендация «Помогла» (можно изменить оценку)</span></a></li>
+<li><a href="recommendation-in-progress.json"><b>recommendation-in-progress.json</b> <span><code>Recommendation</code> — Рекомендация «В работе» (4 из 6 пунктов плоского чек-листа)</span></a></li>
+<li><a href="recommendation-new.json"><b>recommendation-new.json</b> <span><code>Recommendation</code> — «Новая» 6-блочная рекомендация (timeline = null, actions.result = false)</span></a></li>
+<li><a href="recommendation-not-fit.json"><b>recommendation-not-fit.json</b> <span><code>Recommendation</code> — Отложенная рекомендация «Не подошла» (заполнен timeline, retry = true)</span></a></li>
+<li><a href="recommendation-returned.json"><b>recommendation-returned.json</b> <span><code>Recommendation</code> — Возвращённая рекомендация в работе (доступно «Отложить снова»)</span></a></li>
+<li><a href="result-done.json"><b>result-done.json</b> <span><code>ResultOutcome</code> — Ответ POST .../result по последней рекомендации (kind = stage_done)</span></a></li>
+<li><a href="result-next.json"><b>result-next.json</b> <span><code>ResultOutcome</code> — Ответ POST .../result с выдачей следующей карточки (kind = next)</span></a></li>
+</ul>
+</main></body></html>

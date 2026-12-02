@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Хвостун · Итоговый прототип и макеты (Пилот v2 · ДС v3)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oswald:wght@600;700&display=swap">
+<style>
+:root {
+  --canvas: #ecebe5;
+  --blue: #3352a3;
+  --navy: #24397a;
+  --lime: #e3f4a2;
+  --sky: #cfe8f8;
+  --lilac: #dedaf7;
+  --cream: #fbf6ec;
+  --surface: #ffffff;
+  --ink: #1b2440;
+  --sub: #59617f;
+  --sh-card: 0 1px 2px rgba(27,36,64,.06), 0 6px 14px -6px rgba(27,36,64,.16);
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px 24px 64px; background: var(--canvas); color: var(--ink); font-family: Onest, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+h1 { margin: 0; font-family: Oswald, sans-serif; font-size: 36px; line-height: 40px; text-transform: uppercase; color: var(--navy); }
+.lead { margin: 8px 0 0; font-size: 16px; line-height: 24px; color: var(--sub); max-width: 720px; }
+.cta { display: inline-flex; align-items: center; justify-content: center; height: 52px; padding: 0 24px; border-radius: 12px; background: var(--blue); color: var(--cream); font-size: 16px; font-weight: 600; text-decoration: none; box-shadow: var(--sh-card); }
+.cta:hover { background: var(--navy); }
+.hero-grid { display: grid; grid-template-columns: 420px 1fr; gap: 24px; align-items: start; }
+@media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; } }
+.phone-box { background: var(--surface); border-radius: 24px; padding: 14px; box-shadow: var(--sh-card); }
+.phone-box iframe { width: 100%; height: 844px; border: 0; border-radius: 24px; background: var(--surface); display: block; }
+.panel { display: flex; flex-direction: column; gap: 20px; }
+h2 { margin: 0 0 12px; font-size: 20px; line-height: 24px; font-weight: 600; color: var(--navy); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.card { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 16px; background: var(--surface); color: var(--ink); text-decoration: none; box-shadow: var(--sh-card); transition: transform .15s ease; }
+.card:hover { transform: translateY(-2px); }
+.card.accent { background: var(--sky); }
+.card.lime { background: var(--lime); }
+.card.lilac { background: var(--lilac); }
+.card b { font-size: 16px; line-height: 22px; font-weight: 600; color: var(--navy); }
+.card span { font-size: 14px; line-height: 20px; color: var(--sub); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Хвостун · Пилот v2 (ДС v3)</h1>
+      <p class="lead">Синхронизированный интерактивный прототип и финальные макеты: 2 активные 6-блочные рекомендации, 8 категорий 1-к-1 с бэкенда, «Полезное» (3 статьи), повторная анкета → итоги 0–4 → тарифы → wip.</p>
+    </div>
+    <a class="cta" href="../prototype/index.html" target="_blank">Открыть прототип на весь экран ↗</a>
+  </header>
+
+  <div class="hero-grid">
+    <div class="phone-box">
+      <iframe src="../prototype/index.html" title="Интерактивный прототип Хвостун"></iframe>
+    </div>
+
+    <div class="panel">
+      <section>
+        <h2>Точки входа для разработки</h2>
+        <div class="cards">
+          <a class="card lime" href="../index.html"><b>Хаб проекта</b><span>Все ссылки для бэкенда и фронтенда</span></a>
+          <a class="card lilac" href="categories-preview.html" target="_blank"><b>8 категорий и иллюстрации</b><span>Справочник <code>categories_catalog</code>: цвет + SVG (1-к-1)</span></a>
+          <a class="card accent" href="../handoff/README.md" target="_blank"><b>Эталоны экранов (HTML)</b><span>Поэкранная выгрузка всех состояний и размеров</span></a>
+          <a class="card" href="../api/openapi.yaml" target="_blank"><b>OpenAPI 3.0 контракт</b><span>Схемы API v2.1.0 + 24 примера JSON</span></a>
+        </div>
+      </section>
+
+      <section>
+        <h2>Основные доски макетов (ДС v3)</h2>
+        <div class="cards">
+          <a class="card" href="V-Main.dc.html" target="_blank"><b>S1–S2a · Вход</b><span>Стартовый экран, email + чекбокс согласия</span></a>
+          <a class="card" href="V-M-S2-oshibki.dc.html" target="_blank"><b>S2b · Код и ошибки</b><span>OTP-ввод, E2/E3/E5, «Написать команде»</span></a>
+          <a class="card" href="V-M-S2-onb.dc.html" target="_blank"><b>Онбординг поддержки</b><span>3 стартовых экрана для новых пользователей</span></a>
+          <a class="card" href="V-M-S3-AC.dc.html" target="_blank"><b>Главная A–C</b><span>Новый пользователь, «Полезное» открыто сразу</span></a>
+          <a class="card" href="V-M-S3-EF.dc.html" target="_blank"><b>Главная D–F</b><span>Единая плашка «План адаптации», замер, финал</span></a>
+          <a class="card" href="V-M-S4b-portret.dc.html" target="_blank"><b>Профиль и портрет</b><span>Параметры питомца (read-only), портрет 4 блока, выход</span></a>
+          <a class="card" href="V-M-S8-dinamika.dc.html" target="_blank"><b>S8d / S8c / pay / wip</b><span>Итоги месяца 0–4 (до 3 доменов), тарифы и заглушка</span></a>
+          <a class="card" href="V-M-S9-plan.dc.html" target="_blank"><b>S9 · План адаптации</b><span>2 активные рекомендации, свёрнутые пройденные, лимит</span></a>
+          <a class="card" href="V-M-S12-1.dc.html" target="_blank"><b>S12 · Карточка рекомендации</b><span>6-блочная структура, плоский чек-лист, иконка чата</span></a>
+          <a class="card" href="V-M-S13-S14.dc.html" target="_blank"><b>S13–S14 · Результат и месяц</b><span>Шторка «Как прошло?», «Прошёл месяц»</span></a>
+          <a class="card" href="V-M-Baza.dc.html" target="_blank"><b>Полезное (3 статьи)</b><span>Каталог 3 статей пилота и журнальная статья</span></a>
+          <a class="card" href="V-M-C1-C3.dc.html" target="_blank"><b>Чат C1–C3</b><span>ИИ-помощник, контекст рекомендации, оценка</span></a>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</body>
+</html>
