@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>pay · Продолжить поддержку (3 тарифа продления) · маленький телефон 320 × 568</title>
+<title>pay · Продолжить поддержку (3 тарифа: 1 490 / 2 990 / 6 990 ₽) · маленький телефон 320 × 568</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&amp;family=Neucha&amp;family=Oswald:wght@600;700&amp;display=swap">
 <style>/* база страницы */
 html,body{margin:0;padding:0}[hidden]{display:none!important}img{max-width:100%}</style>
@@ -264,7 +264,7 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 #app .r-cat,#app .r-st,#app .r-wk{max-width:100%;box-sizing:border-box}
 #app .r-top:has(>.pic) .t{max-width:min(222px,calc(100% - 120px))}
 #app .r-fb{padding:var(--s16) max(16px,env(safe-area-inset-right,0px)) calc(16px + var(--sab)) max(16px,env(safe-area-inset-left,0px));gap:var(--s12)}
-#app .r-fb .b1,#app .r-fb .b2{width:100%;min-height:var(--h-ctl);border-radius:var(--r-ctl)}
+#app .r-fb .b1,#app .r-fb .b2,#app .r-fb .b0{width:100%;min-height:var(--h-ctl);border-radius:var(--r-ctl)}
 #app .g .r-fb .b2{box-shadow:inset 0 0 0 1.5px var(--sky-on-blue);color:var(--cream)}
 /* S8c · Нет сильных изменений (Вариант A, единая сетка 16pt и единая нижняя привязка кнопок с S8d) */
 #app .ph.g.r-calm .r-fest{align-items:flex-start;text-align:left;padding:var(--s16) var(--s16) 0;gap:0}
@@ -345,6 +345,11 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
   #app .r-sum div{padding:8px 4px;font-size:12px;text-align:center}
   #app .r-sheet{padding-left:12px;padding-right:12px}
   #app .r-gb{padding:0 12px 12px}
+  #app .r-uxs{gap:6px}
+}
+@container app (max-width:319px){
+  #app .r-h1{font-size:28px;line-height:1.08}
+  #app .r-uxs{gap:4px}
 }
 @container app (max-height:600px){
   #app .ph>.hd{min-height:48px;padding-top:max(8px,calc(var(--sat) * .5));padding-bottom:6px}
@@ -367,6 +372,8 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
   #app .r-fest .pic,#app .r-fest .r-sp{display:none}
   #app .r-emp .dg{max-height:90px}
   #app .r-bs{max-height:100%}
+  #app .ph:not(.g) .r-fb{padding-top:8px;padding-bottom:calc(8px + var(--sab));gap:4px}
+  #app .r-uxm{gap:16px;padding-top:8px}
 }
 
 /* кнопка «Экраны» в узком окне */
@@ -386,6 +393,7 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
   #app .r-st,.r-cat{white-space:normal;height:auto;min-height:28px;padding-top:4px;padding-bottom:4px;line-height:1.2}
   #app .r-sum{gap:4px}
   #app .r-sum div{padding-left:2px;padding-right:2px;overflow-wrap:anywhere;text-align:center}
+  #app .r-uxs{gap:4px}
 }
 @container app (max-height:240px){
   #app.kb .ph .free{min-height:0;height:52px}
@@ -525,6 +533,21 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 :where(#app) .r-passed-tg.open .cv{transform:rotate(180deg)}
 :where(#app) .r-hplan-st{display:flex;flex-direction:column;gap:var(--s8)}
 :where(#app) .r-hplan-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s8) var(--s16)}
+/* UX-Lite (S8u · открытая белая форма ДС v3) */
+:where(#app) .r-uxm{gap:var(--s24);padding-top:var(--s16)}
+:where(#app) .r-uxg{display:flex;flex-direction:column;gap:var(--s12)}
+:where(#app) .r-uxq{margin:0;font-size:var(--t-body);line-height:24px;font-weight:600;color:var(--ink)}
+:where(#app) .r-uxs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s8)}
+:where(#app) .r-uxb{height:var(--h-ctl);min-height:48px;min-width:44px;padding:0;border:0;border-radius:var(--r-box);background:var(--surface);color:var(--ink);font-family:inherit;font-size:var(--t-body);font-weight:500;cursor:pointer;box-shadow:0 1px 2px rgba(27,36,64,.06),0 3px 8px -4px rgba(27,36,64,.16);transition:background-color .15s ease,box-shadow .15s ease}
+:where(#app) .r-uxb.on{background:var(--lilac);color:var(--ink);font-weight:600;box-shadow:none}
+:where(#app) .r-uxb:disabled{opacity:.65;cursor:default}
+:where(#app) .r-uxa{display:flex;justify-content:space-between;gap:var(--s12);font-size:var(--t-caption);line-height:16px;color:var(--sub)}
+:where(#app) .r-uxa span{min-width:0;overflow-wrap:break-word}
+:where(#app) .r-uxa span:last-child{text-align:right}
+:where(#app) .r-uxv{margin:0;min-height:20px;font-size:var(--t-label);line-height:20px;font-weight:600;color:var(--navy)}
+:where(#app) .r-uxv.emp{color:transparent;user-select:none}
+:where(#app) .r-uxdiv{border:0;height:1px;background:rgba(27,36,64,.08);margin:0;flex:none}
+:where(#app) .ph:not(.g) .r-fb .lk{align-self:center;min-height:var(--tap);min-width:var(--tap);padding:0 var(--s16);display:inline-flex;align-items:center;justify-content:center;font-size:var(--t-label);font-weight:500;color:var(--sub);text-decoration:underline;text-decoration-color:rgba(89,97,127,.4);text-underline-offset:3px}
 /* ===== /ДС v3 ===== */
 </style>
 <style>/* стили этого экрана — точные правила его доски с макетов, ничего не добавлено и не слито с другими экранами */
@@ -534,7 +557,7 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 <!-- Рамка телефона и значения --sat/--sab ниже — только имитация устройства для эталона (маленький телефон 320 × 568).
      В продукте их не переносить: отступы берутся из env(safe-area-inset-*), см. :root в app.css. -->
 <div id="stage"><div id="frame" style="--fw:320px;--fh:568px;--kh:216px"><div id="app" style="--sat:20px;--sab:0px">
-<div class="ph"><div class="hd"><button class="ic" type="button" aria-label="Назад"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.02 11.44C18.8 11.38 18.52 11.38 18.27 11.36C18.02 11.34 17.77 11.33 17.52 11.32C17.26 11.32 17.01 11.33 16.76 11.33C16.51 11.33 16.25 11.33 16 11.33C15.75 11.33 15.5 11.33 15.25 11.33C15 11.32 14.75 11.32 14.5 11.31C14.25 11.3 14 11.29 13.75 11.28C13.5 11.27 13.26 11.25 13.01 11.24C12.76 11.22 12.52 11.2 12.27 11.17C12.02 11.15 11.78 11.13 11.53 11.1C11.28 11.07 11.04 11.05 10.79 11.02C10.54 10.99 10.29 10.96 10.05 10.93C9.8 10.91 9.55 10.88 9.29 10.86C9.04 10.83 8.79 10.81 8.54 10.79C8.28 10.77 8.03 10.75 7.77 10.74C7.52 10.72 7.26 10.71 7.01 10.7C6.75 10.7 6.5 10.7 6.24 10.72C5.98 10.73 5.65 10.79 5.48 10.81C5.31 10.83 5.36 10.8 5.22 10.84C5.08 10.89 4.76 10.94 4.62 11.08C4.48 11.21 4.37 11.47 4.36 11.67C4.36 11.86 4.46 12.12 4.6 12.27C4.73 12.41 5.05 12.47 5.19 12.52C5.33 12.57 5.27 12.54 5.43 12.57C5.6 12.6 5.93 12.66 6.17 12.7C6.42 12.73 6.67 12.75 6.91 12.77C7.16 12.79 7.4 12.8 7.65 12.82C7.9 12.84 8.14 12.85 8.39 12.87C8.64 12.88 8.89 12.9 9.14 12.91C9.39 12.93 9.64 12.94 9.89 12.95C10.14 12.96 10.39 12.97 10.65 12.98C10.9 12.99 11.16 13 11.41 13C11.67 13.01 11.92 13.01 12.18 13.02C12.43 13.02 12.69 13.02 12.94 13.02C13.2 13.02 13.45 13.02 13.7 13.02C13.96 13.03 14.21 13.03 14.46 13.03C14.72 13.03 14.97 13.03 15.22 13.04C15.47 13.04 15.72 13.05 15.97 13.06C16.22 13.07 16.47 13.08 16.72 13.09C16.97 13.1 17.22 13.12 17.47 13.13C17.72 13.14 17.97 13.14 18.22 13.13C18.47 13.13 18.75 13.14 18.97 13.1C19.2 13.06 19.43 13.01 19.57 12.87C19.71 12.74 19.82 12.49 19.83 12.29C19.83 12.1 19.74 11.84 19.6 11.7C19.47 11.56 19.24 11.49 19.02 11.44Z"></path><path d="M10.14 5.6C9.94 5.72 9.73 5.92 9.53 6.09C9.33 6.26 9.14 6.43 8.95 6.62C8.77 6.8 8.6 6.99 8.43 7.18C8.26 7.36 8.09 7.55 7.92 7.73C7.76 7.92 7.59 8.1 7.42 8.29C7.25 8.47 7.09 8.66 6.92 8.84C6.75 9.03 6.58 9.21 6.41 9.4C6.23 9.58 6.06 9.76 5.88 9.95C5.7 10.14 5.52 10.3 5.32 10.53C5.13 10.77 4.81 11 4.71 11.35C4.6 11.7 4.6 12.27 4.7 12.61C4.8 12.96 5.11 13.2 5.31 13.43C5.5 13.66 5.68 13.82 5.86 14.01C6.04 14.19 6.2 14.37 6.37 14.56C6.54 14.74 6.71 14.93 6.87 15.12C7.04 15.31 7.2 15.49 7.37 15.68C7.53 15.87 7.69 16.06 7.86 16.25C8.03 16.44 8.19 16.63 8.37 16.82C8.54 17.01 8.71 17.2 8.89 17.38C9.08 17.57 9.26 17.75 9.46 17.91C9.66 18.08 9.96 18.27 10.1 18.37C10.24 18.47 10.18 18.46 10.32 18.52C10.46 18.59 10.73 18.76 10.93 18.76C11.13 18.75 11.39 18.63 11.53 18.49C11.67 18.34 11.77 18.07 11.76 17.87C11.76 17.67 11.56 17.41 11.49 17.27C11.42 17.14 11.44 17.21 11.34 17.08C11.24 16.95 11.05 16.67 10.89 16.48C10.73 16.29 10.56 16.11 10.39 15.93C10.22 15.75 10.05 15.57 9.87 15.39C9.7 15.21 9.52 15.03 9.34 14.85C9.16 14.68 8.97 14.5 8.79 14.32C8.6 14.15 8.41 13.97 8.22 13.8C8.04 13.62 7.84 13.45 7.66 13.28C7.47 13.11 7.27 12.93 7.09 12.76C6.91 12.59 6.7 12.39 6.57 12.27C6.44 12.15 6.35 12.09 6.31 12.04C6.27 11.99 6.27 12.03 6.32 11.98C6.37 11.93 6.47 11.88 6.61 11.76C6.74 11.65 6.97 11.45 7.16 11.29C7.35 11.12 7.55 10.95 7.75 10.78C7.94 10.61 8.14 10.44 8.33 10.26C8.53 10.08 8.72 9.9 8.91 9.72C9.09 9.53 9.28 9.34 9.46 9.15C9.64 8.96 9.81 8.76 9.98 8.56C10.15 8.37 10.33 8.17 10.48 7.97C10.64 7.77 10.78 7.56 10.93 7.34C11.07 7.13 11.25 6.9 11.35 6.7C11.46 6.49 11.57 6.3 11.56 6.11C11.55 5.91 11.44 5.67 11.3 5.54C11.15 5.41 10.9 5.32 10.71 5.33C10.51 5.34 10.34 5.47 10.14 5.6Z"></path></svg></button><span class="t"></span></div><div class="mn"><h1 class="r-h1">Продолжить поддержку</h1><p class="r-tx">Выберите период, чтобы открыть новый этап плана и продолжить сопровождение для Джесси.</p><div class="r-plan-list"><button class="r-tariff" type="button"><span class="lf"><span class="tm">14 дней</span><span class="ds">Короткий цикл поддержки и рекомендаций</span></span><span class="pr">1 490 ₽</span></button><button class="r-tariff" type="button"><span class="lf"><span class="tm">30 дней</span><span class="ds">Полный месяц плана + повторный замер</span></span><span class="pr">2 990 ₽</span></button><button class="r-tariff" type="button"><span class="lf"><span class="tm">90 дней</span><span class="ds">Три месяца спокойной адаптации</span></span><span class="pr">7 990 ₽</span></button></div></div></div>
+<div class="ph"><div class="hd"><button class="ic" type="button" aria-label="Назад"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.02 11.44C18.8 11.38 18.52 11.38 18.27 11.36C18.02 11.34 17.77 11.33 17.52 11.32C17.26 11.32 17.01 11.33 16.76 11.33C16.51 11.33 16.25 11.33 16 11.33C15.75 11.33 15.5 11.33 15.25 11.33C15 11.32 14.75 11.32 14.5 11.31C14.25 11.3 14 11.29 13.75 11.28C13.5 11.27 13.26 11.25 13.01 11.24C12.76 11.22 12.52 11.2 12.27 11.17C12.02 11.15 11.78 11.13 11.53 11.1C11.28 11.07 11.04 11.05 10.79 11.02C10.54 10.99 10.29 10.96 10.05 10.93C9.8 10.91 9.55 10.88 9.29 10.86C9.04 10.83 8.79 10.81 8.54 10.79C8.28 10.77 8.03 10.75 7.77 10.74C7.52 10.72 7.26 10.71 7.01 10.7C6.75 10.7 6.5 10.7 6.24 10.72C5.98 10.73 5.65 10.79 5.48 10.81C5.31 10.83 5.36 10.8 5.22 10.84C5.08 10.89 4.76 10.94 4.62 11.08C4.48 11.21 4.37 11.47 4.36 11.67C4.36 11.86 4.46 12.12 4.6 12.27C4.73 12.41 5.05 12.47 5.19 12.52C5.33 12.57 5.27 12.54 5.43 12.57C5.6 12.6 5.93 12.66 6.17 12.7C6.42 12.73 6.67 12.75 6.91 12.77C7.16 12.79 7.4 12.8 7.65 12.82C7.9 12.84 8.14 12.85 8.39 12.87C8.64 12.88 8.89 12.9 9.14 12.91C9.39 12.93 9.64 12.94 9.89 12.95C10.14 12.96 10.39 12.97 10.65 12.98C10.9 12.99 11.16 13 11.41 13C11.67 13.01 11.92 13.01 12.18 13.02C12.43 13.02 12.69 13.02 12.94 13.02C13.2 13.02 13.45 13.02 13.7 13.02C13.96 13.03 14.21 13.03 14.46 13.03C14.72 13.03 14.97 13.03 15.22 13.04C15.47 13.04 15.72 13.05 15.97 13.06C16.22 13.07 16.47 13.08 16.72 13.09C16.97 13.1 17.22 13.12 17.47 13.13C17.72 13.14 17.97 13.14 18.22 13.13C18.47 13.13 18.75 13.14 18.97 13.1C19.2 13.06 19.43 13.01 19.57 12.87C19.71 12.74 19.82 12.49 19.83 12.29C19.83 12.1 19.74 11.84 19.6 11.7C19.47 11.56 19.24 11.49 19.02 11.44Z"></path><path d="M10.14 5.6C9.94 5.72 9.73 5.92 9.53 6.09C9.33 6.26 9.14 6.43 8.95 6.62C8.77 6.8 8.6 6.99 8.43 7.18C8.26 7.36 8.09 7.55 7.92 7.73C7.76 7.92 7.59 8.1 7.42 8.29C7.25 8.47 7.09 8.66 6.92 8.84C6.75 9.03 6.58 9.21 6.41 9.4C6.23 9.58 6.06 9.76 5.88 9.95C5.7 10.14 5.52 10.3 5.32 10.53C5.13 10.77 4.81 11 4.71 11.35C4.6 11.7 4.6 12.27 4.7 12.61C4.8 12.96 5.11 13.2 5.31 13.43C5.5 13.66 5.68 13.82 5.86 14.01C6.04 14.19 6.2 14.37 6.37 14.56C6.54 14.74 6.71 14.93 6.87 15.12C7.04 15.31 7.2 15.49 7.37 15.68C7.53 15.87 7.69 16.06 7.86 16.25C8.03 16.44 8.19 16.63 8.37 16.82C8.54 17.01 8.71 17.2 8.89 17.38C9.08 17.57 9.26 17.75 9.46 17.91C9.66 18.08 9.96 18.27 10.1 18.37C10.24 18.47 10.18 18.46 10.32 18.52C10.46 18.59 10.73 18.76 10.93 18.76C11.13 18.75 11.39 18.63 11.53 18.49C11.67 18.34 11.77 18.07 11.76 17.87C11.76 17.67 11.56 17.41 11.49 17.27C11.42 17.14 11.44 17.21 11.34 17.08C11.24 16.95 11.05 16.67 10.89 16.48C10.73 16.29 10.56 16.11 10.39 15.93C10.22 15.75 10.05 15.57 9.87 15.39C9.7 15.21 9.52 15.03 9.34 14.85C9.16 14.68 8.97 14.5 8.79 14.32C8.6 14.15 8.41 13.97 8.22 13.8C8.04 13.62 7.84 13.45 7.66 13.28C7.47 13.11 7.27 12.93 7.09 12.76C6.91 12.59 6.7 12.39 6.57 12.27C6.44 12.15 6.35 12.09 6.31 12.04C6.27 11.99 6.27 12.03 6.32 11.98C6.37 11.93 6.47 11.88 6.61 11.76C6.74 11.65 6.97 11.45 7.16 11.29C7.35 11.12 7.55 10.95 7.75 10.78C7.94 10.61 8.14 10.44 8.33 10.26C8.53 10.08 8.72 9.9 8.91 9.72C9.09 9.53 9.28 9.34 9.46 9.15C9.64 8.96 9.81 8.76 9.98 8.56C10.15 8.37 10.33 8.17 10.48 7.97C10.64 7.77 10.78 7.56 10.93 7.34C11.07 7.13 11.25 6.9 11.35 6.7C11.46 6.49 11.57 6.3 11.56 6.11C11.55 5.91 11.44 5.67 11.3 5.54C11.15 5.41 10.9 5.32 10.71 5.33C10.51 5.34 10.34 5.47 10.14 5.6Z"></path></svg></button><span class="t"></span></div><div class="mn"><h1 class="r-h1">Продолжить поддержку</h1><p class="r-tx">Выберите период, чтобы открыть новый этап плана и продолжить сопровождение для Джесси.</p><div class="r-plan-list"><button class="r-tariff" type="button"><span class="lf"><span class="tm">14 дней</span><span class="ds">Короткий цикл поддержки и рекомендаций</span></span><span class="pr">1 490 ₽</span></button><button class="r-tariff" type="button"><span class="lf"><span class="tm">30 дней</span><span class="ds">Полный месяц плана + повторный замер</span></span><span class="pr">2 990 ₽</span></button><button class="r-tariff" type="button"><span class="lf"><span class="tm">90 дней</span><span class="ds">Три месяца спокойной адаптации</span></span><span class="pr">6 990 ₽</span></button></div></div></div>
 </div></div></div>
 </body>
 </html>

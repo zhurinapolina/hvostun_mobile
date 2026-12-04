@@ -1,0 +1,8 @@
+{
+  "name": "tariff_selected",
+  "screen": "pay",
+  "payload": {
+    "period_days": 90,
+    "price_rub": 6990
+  }
+}

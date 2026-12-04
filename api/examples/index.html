@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Хвостун · 24 JSON-примера API (OpenAPI v2.1.0)</title>
+<title>Хвостун · 28 JSON-примеров API (OpenAPI v2.2.0)</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Oswald:wght@700&display=swap">
 <style>
 :root{--blue:#3352a3;--ink:#1b2440;--sub:#59617f;--navy:#24397a}
@@ -16,15 +16,16 @@ code{background:#e4f1fa;color:var(--navy);padding:1px 6px;border-radius:6px;font
 .back{display:inline-flex;margin-bottom:16px;font-size:14px;color:var(--blue);font-weight:600;box-shadow:none;padding:0}
 </style></head><body><main>
 <a class="back" href="../../index.html">← К хабу проекта</a>
-<h1>API Examples (24 JSON)</h1>
-<p>Все 24 примера строго валидированы по контракту <a href="../openapi.yaml" style="display:inline;padding:0;box-shadow:none;color:var(--blue);font-weight:600">openapi.yaml</a> (v2.1.0, <code>additionalProperties: false</code>).</p>
+<h1>API Examples (28 JSON)</h1>
+<p>Все 28 примеров строго валидированы по контракту <a href="../openapi.yaml" style="display:inline;padding:0;box-shadow:none;color:var(--blue);font-weight:600">openapi.yaml</a> (v2.2.0, <code>additionalProperties: false</code>).</p>
 <ul>
 <li><a href="chat-messages.json"><b>chat-messages.json</b> <span><code>/chat/messages</code> — История ИИ-чата с прикреплённым контекстом рекомендации (S12)</span></a></li>
 <li><a href="dynamics-calm.json"><b>dynamics-calm.json</b> <span><code>DynamicsReport</code> — Итоги месяца без значимых изменений (changes = [], экран S8c)</span></a></li>
 <li><a href="dynamics-latest.json"><b>dynamics-latest.json</b> <span><code>DynamicsReport</code> — Итоги месяца в шкале 0–4 (3 значимых домена, экран S8d)</span></a></li>
 <li><a href="error-not-fit-limit.json"><b>error-not-fit-limit.json</b> <span><code>Error</code> — Ошибка 409 not_fit_limit при исчерпании лимита 2 пропуска в месяц</span></a></li>
+<li><a href="event-tariff-selected.json"><b>event-tariff-selected.json</b> <span><code>EventInput</code> — Событие POST /events при выборе тарифа 90 дней (6 990 ₽)</span></a></li>
 <li><a href="knowledge-articles.json"><b>knowledge-articles.json</b> <span><code>/knowledge/articles</code> — Раздел «Полезное» — 3 статьи пилота с category_color</span></a></li>
-<li><a href="me-states.json"><b>me-states.json</b> <span><code>Me (карта состояний)</code> — Все состояния GET /me от A до F (включая D_ошибка_портрета и E2)</span></a></li>
+<li><a href="me-states.json"><b>me-states.json</b> <span><code>Me (карта состояний)</code> — Все состояния GET /me от A до F (включая ux_lite_status: none / pending / submitted)</span></a></li>
 <li><a href="plan-done.json"><b>plan-done.json</b> <span><code>Plan</code> — Месяц завершён (stage_done, сводка результатов)</span></a></li>
 <li><a href="plan-in-progress.json"><b>plan-in-progress.json</b> <span><code>Plan</code> — 1 рекомендация в работе + 1 новая</span></a></li>
 <li><a href="plan-limit.json"><b>plan-limit.json</b> <span><code>Plan</code> — Исчерпан лимит 2 «Не подошла» за месяц (not_fit_left = 0)</span></a></li>
@@ -43,5 +44,8 @@ code{background:#e4f1fa;color:var(--navy);padding:1px 6px;border-radius:6px;font
 <li><a href="recommendation-returned.json"><b>recommendation-returned.json</b> <span><code>Recommendation</code> — Возвращённая рекомендация в работе (доступно «Отложить снова»)</span></a></li>
 <li><a href="result-done.json"><b>result-done.json</b> <span><code>ResultOutcome</code> — Ответ POST .../result по последней рекомендации (kind = stage_done)</span></a></li>
 <li><a href="result-next.json"><b>result-next.json</b> <span><code>ResultOutcome</code> — Ответ POST .../result с выдачей следующей карточки (kind = next)</span></a></li>
+<li><a href="ux-lite-request.json"><b>ux-lite-request.json</b> <span><code>UxLiteInput</code> — Отправка оценок UX-Lite (q1 = 4, q2 = 5, status = submitted)</span></a></li>
+<li><a href="ux-lite-response.json"><b>ux-lite-response.json</b> <span><code>UxLiteResponse</code> — Ответ POST /feedback/ux-lite с расчётом баллов 0..100 (score_total = 87.5)</span></a></li>
+<li><a href="ux-lite-skipped-request.json"><b>ux-lite-skipped-request.json</b> <span><code>UxLiteInput</code> — Пропуск опроса UX-Lite (status = skipped, q1 = null, q2 = null)</span></a></li>
 </ul>
 </main></body></html>

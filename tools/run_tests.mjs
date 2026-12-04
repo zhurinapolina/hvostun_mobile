@@ -18,7 +18,7 @@ await c.send('Page.navigate', {url: 'file://' + encodeURI(join(root, 'prototype/
 await sleep(2500);
 await c.ev('document.fonts.ready.then(()=>1)');
 
-// Загружаем все 24 JSON-примера из api/examples/*.json в window.__API_EXAMPLES для flow.js
+// Загружаем все 28 JSON-примеров из api/examples/*.json в window.__API_EXAMPLES для flow.js
 const exDir = join(root, 'api/examples');
 const examples = {};
 for (const fn of readdirSync(exDir).filter(f => f.endsWith('.json')).sort()) {
@@ -81,7 +81,7 @@ if (what !== 'matrix') {
 
     // Также проверяем чат (S10) с открытой клавиатурой + Enter
     await c.send('Emulation.setDeviceMetricsOverride', {width: w, height: h, deviceScaleFactor: 2, mobile: true});
-    await c.ev(`(async()=>{__p.preset(32);await new Promise(r=>setTimeout(r,200));const ta=document.querySelector('#app .ta');ta.value='Тест клавиатуры';ta.dispatchEvent(new Event('input',{bubbles:true}));ta.focus()})()`);
+    await c.ev(`(async()=>{__p.preset(__p.JUMP.findIndex(j=>j[1]==='chat'));await new Promise(r=>setTimeout(r,200));const ta=document.querySelector('#app .ta');ta.value='Тест клавиатуры';ta.dispatchEvent(new Event('input',{bubbles:true}));ta.focus()})()`);
     await c.send('Emulation.setDeviceMetricsOverride', {width: w, height: k, deviceScaleFactor: 2, mobile: true});
     const rc = await c.ev(`new Promise(r=>setTimeout(()=>{__p.viewport();
       const a=document.getElementById('app'), b=a.getBoundingClientRect();

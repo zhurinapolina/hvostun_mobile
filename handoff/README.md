@@ -12,7 +12,7 @@
 | Адаптив | `prototype/src/app.css` | Общие правила для всех экранов: размеры телефонов, клавиатура, безопасные зоны, прокрутка |
 | Тексты анкеты | `prototype/src/cbarq-questions.json` | Разделы, описания, шкалы, 42 вопроса, свободные ответы |
 | Данные и сервер | `docs/handoff.md`, `docs/backend-system-analysis.md` | Статусы пользователя, утверждённая таблица «Фронт vs Бэк», поля и проверки, правила 2 активных рекомендаций, схема БД и аналитика |
-| Запросы к серверу | `api/openapi.yaml`, `api/examples/*.json` | Зафиксированный контракт API v2.1.0 и 24 проверенных примера JSON-ответов |
+| Запросы к серверу | `api/openapi.yaml`, `api/examples/*.json` | Зафиксированный контракт API v2.2.0 и 28 проверенных примеров JSON-ответов |
 | Примеры данных | `prototype/src/recommendations.json`, `portrait.json`, `knowledge.json`, `domains.json` | 6-блочные рекомендации, 4-блочный портрет, 3 статьи «Полезного», 15 доменов и 8 категорий (`category_color`, `cat-*.svg`) — в продукте приходят с бэкенда |
 | Токены и компоненты | `design-system/hvostun-design-system.md` | Цвета, шрифты, отступы, тени; раздел 12 — CSS токенов |
 | Прототип целиком | `prototype/index.html` | Пройти весь путь руками и сравнить поведение |
@@ -68,6 +68,7 @@
 | [`home-e-two-work.html`](screens/home-e-two-work.html) | S3 · Главная E: единая плашка плана (2 в работе) | `s3` |
 | [`home-e-recheck.html`](screens/home-e-recheck.html) | S3 · Главная E-месяц: подошёл срок повторного замера | `s3` |
 | [`home-f.html`](screens/home-f.html) | S3 · Главная F: месяц завершён | `s3` |
+| [`home-f-uxlite.html`](screens/home-f-uxlite.html) | S3 · Главная F + карточка «Оцените «Хвостун»» (ux_lite_status = pending) | `s3` |
 
 ### Профиль
 
@@ -122,9 +123,13 @@
 | [`s8-error.html`](screens/s8-error.html) | S8 · Портрет не собрался | `s8` |
 | [`s5-recheck-start.html`](screens/s5-recheck-start.html) | S5r · Повторный замер через месяц: вход и мотивация | `s5r` |
 | [`s7-recheck-intake.html`](screens/s7-recheck-intake.html) | S7r · Повторный замер: короткая сверка за месяц | `aq:rv` |
+| [`s8u-uxlite-empty.html`](screens/s8u-uxlite-empty.html) | S8u · UX-Lite: пустой, «Отправить» неактивна | `uxlite` |
+| [`s8u-uxlite-partial.html`](screens/s8u-uxlite-partial.html) | S8u · UX-Lite: выбран 1 ответ (Q1 = 4), «Отправить» неактивна | `uxlite` |
+| [`s8u-uxlite-filled.html`](screens/s8u-uxlite-filled.html) | S8u · UX-Lite: оба выбраны (Q1 = 4, Q2 = 5), «Отправить» активна | `uxlite` |
+| [`s8u-uxlite-sending.html`](screens/s8u-uxlite-sending.html) | S8u · UX-Lite: отправка ответа | `uxlite` |
 | [`s8-dynamics-domains.html`](screens/s8-dynamics-domains.html) | S8d · Итоги месяца (синий экран, шкала 0–4, до 3 доменов) | `s8d` |
 | [`s8-dynamics-calm.html`](screens/s8-dynamics-calm.html) | S8c · Нет сильных изменений (синий экран) | `s8c` |
-| [`pay-tariffs.html`](screens/pay-tariffs.html) | pay · Продолжить поддержку (3 тарифа продления) | `pay` |
+| [`pay-tariffs.html`](screens/pay-tariffs.html) | pay · Продолжить поддержку (3 тарифа: 1 490 / 2 990 / 6 990 ₽) | `pay` |
 | [`wip-stub.html`](screens/wip-stub.html) | wip · Сервис в разработке (заглушка после выбора периода) | `wip` |
 
 ### План
@@ -202,6 +207,8 @@
 | [`home-e--667x375.html`](screens/home-e--667x375.html) | S3 · Главная E: единая плашка плана (1 в работе · 1 новая) · горизонтально 667 × 375 | `s3` |
 | [`home-f--320x568.html`](screens/home-f--320x568.html) | S3 · Главная F: месяц завершён · маленький телефон 320 × 568 | `s3` |
 | [`home-f--667x375.html`](screens/home-f--667x375.html) | S3 · Главная F: месяц завершён · горизонтально 667 × 375 | `s3` |
+| [`home-f-uxlite--320x568.html`](screens/home-f-uxlite--320x568.html) | S3 · Главная F + карточка «Оцените «Хвостун»» (ux_lite_status = pending) · маленький телефон 320 × 568 | `s3` |
+| [`home-f-uxlite--667x375.html`](screens/home-f-uxlite--667x375.html) | S3 · Главная F + карточка «Оцените «Хвостун»» (ux_lite_status = pending) · горизонтально 667 × 375 | `s3` |
 
 ### Профиль
 
@@ -250,9 +257,11 @@
 |---|---|---|
 | [`s8-ready--320x568.html`](screens/s8-ready--320x568.html) | S8 · Портрет готов · маленький телефон 320 × 568 | `s8` |
 | [`s8-ready--667x375.html`](screens/s8-ready--667x375.html) | S8 · Портрет готов · горизонтально 667 × 375 | `s8` |
+| [`s8u-uxlite-filled--320x568.html`](screens/s8u-uxlite-filled--320x568.html) | S8u · UX-Lite: оба выбраны (Q1 = 4, Q2 = 5), «Отправить» активна · маленький телефон 320 × 568 | `uxlite` |
+| [`s8u-uxlite-filled--667x375.html`](screens/s8u-uxlite-filled--667x375.html) | S8u · UX-Lite: оба выбраны (Q1 = 4, Q2 = 5), «Отправить» активна · горизонтально 667 × 375 | `uxlite` |
 | [`s8-dynamics-domains--320x568.html`](screens/s8-dynamics-domains--320x568.html) | S8d · Итоги месяца (синий экран, шкала 0–4, до 3 доменов) · маленький телефон 320 × 568 | `s8d` |
 | [`s8-dynamics-domains--667x375.html`](screens/s8-dynamics-domains--667x375.html) | S8d · Итоги месяца (синий экран, шкала 0–4, до 3 доменов) · горизонтально 667 × 375 | `s8d` |
-| [`pay-tariffs--320x568.html`](screens/pay-tariffs--320x568.html) | pay · Продолжить поддержку (3 тарифа продления) · маленький телефон 320 × 568 | `pay` |
+| [`pay-tariffs--320x568.html`](screens/pay-tariffs--320x568.html) | pay · Продолжить поддержку (3 тарифа: 1 490 / 2 990 / 6 990 ₽) · маленький телефон 320 × 568 | `pay` |
 
 ### План
 

@@ -13,7 +13,7 @@ const LONG='Барбарисочка Лапушка Длинноим';
 const LONGMSG='Собака '+'очень'.repeat(40)+' долго не спит ночью, когда остаётся одна, и скулит под дверью уже вторую неделю подряд';
 const P=()=>window.__p;
 const filled=()=>({name:'Джесси',age:'6–12 месяцев',sex:'девочка',date:'05.11.2026',from:'из приюта',first:'нет, раньше были собаки'});
-function base(o){const s={email:'anna@mail.ru',onbDone:true,profile:'none',survey:'none',recheck:'none',draft:{},pos:'aq:vv',ans:{},vv:{},free:{},rv:{w:'25,5',neutered:'да',trainer:'нет',note:''},rans:{},rfree:{},chat:[],greeted:false,chatTopic:null,kbCat:'all',kbQ:'',kbId:'kb-3-3-3',plan:P().newPlan(),planFlt:'all',recI:null,recFrom:'plan'};const{plan,...r}=o||{};Object.assign(s,r);if(plan)s.plan=P().mkPlan(plan);if(s.survey==='done')s.vv={t0:'3',f0:'нет',f1:'да',f2:'~ 1 год',f3:'метис',t1:'25',t2:'52',f4:'нет'};return s}
+function base(o){const s={email:'anna@mail.ru',onbDone:true,profile:'none',survey:'none',recheck:'none',uxLiteStatus:'none',uxLite:{q1:null,q2:null},uxLiteEntry:'post_recheck',events:[],draft:{},pos:'aq:vv',ans:{},vv:{},free:{},rv:{w:'25,5',neutered:'да',trainer:'нет',note:''},rans:{},rfree:{},chat:[],greeted:false,chatTopic:null,kbCat:'all',kbQ:'',kbId:'kb-3-3-3',plan:P().newPlan(),planFlt:'all',recI:null,recFrom:'plan'};const{plan,...r}=o||{};Object.assign(s,r);if(plan)s.plan=P().mkPlan(plan);if(s.survey==='done')s.vv={t0:'3',f0:'нет',f1:'да',f2:'~ 1 год',f3:'метис',t1:'25',t2:'52',f4:'нет'};return s}
 async function show(r,st){P().st=st;P().go(r,{back:true,keep:true});await wait(60)}
 const GREET='Привет! Я ИИ-помощник по вопросам ухода за питомцем. Помогу разобраться в вашем вопросе. <br>Что вас интересует?';
 const ANS='[Текст ответа ассистента по материалам книг: пояснение и шаги]';
@@ -35,6 +35,9 @@ const STATES=[
  ['Статья Полезного',0,()=>show('kba',base({profile:'done',draft:filled()}))],
  ['Замер за месяц',0,()=>show('s5r',base({profile:'done',survey:'done',draft:filled(),plan:'work',recheck:'due'}))],
  ['Сверка за месяц',1,()=>show('aq:rv',base({profile:'done',survey:'done',draft:filled(),plan:'work',recheck:'started'}))],
+ ['S8u UX-Lite пустой',0,()=>show('uxlite',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done',uxLiteStatus:'pending',uxLite:{q1:null,q2:null}}))],
+ ['S8u UX-Lite 1 ответ',0,()=>show('uxlite',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done',uxLiteStatus:'pending',uxLite:{q1:4,q2:null}}))],
+ ['S8u UX-Lite оба ответа',0,()=>show('uxlite',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done',uxLiteStatus:'pending',uxLite:{q1:4,q2:5}}))],
  ['Итоги месяца 0–4',0,()=>show('s8d',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done'}))],
  ['Нет сильных изменений',0,()=>show('s8c',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done'}))],
  ['Тарифы продления',0,()=>show('pay',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done'}))],
@@ -67,6 +70,7 @@ const STATES=[
  ['E две в работе',0,()=>show('s3',base({profile:'done',survey:'done',draft:filled(),plan:'work2'}))],
  ['E длинная кличка',0,()=>show('s3',base({profile:'done',survey:'done',draft:{...filled(),name:LONG},plan:'mid'}))],
  ['F маршрут пройден',0,()=>show('s3',base({profile:'done',survey:'done',draft:filled(),plan:'done'}))],
+ ['Главная F + UX-Lite',0,()=>show('s3',base({profile:'done',survey:'done',draft:filled(),plan:'done',recheck:'done',uxLiteStatus:'pending'}))],
  ['Профиль до анкеты',0,()=>show('s4b',base({profile:'done',draft:{...filled(),name:LONG,first:'нет, сейчас в доме есть и другие собаки'}}))],
  ['Профиль с портретом',0,()=>show('s4b',base({profile:'done',survey:'done',draft:filled(),plan:'new'}))],
  ['S8 ожидание',0,()=>show('s8',base({profile:'done',survey:'done',draft:filled()}))],

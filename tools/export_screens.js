@@ -9,7 +9,7 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const P=()=>window.__p;
 const filled=()=>({name:'Джесси',age:'6–12 месяцев',sex:'девочка',date:'05.11.2026',from:'из приюта',first:'нет, раньше были собаки'});
 const VV=()=>({t0:'3',f0:'нет',f1:'да',f2:'~ 1 год',f3:'метис',t1:'25',t2:'52',f4:'нет'});
-const base=o=>Object.assign({email:'anna@mail.ru',loggedIn:true,onbDone:true,profile:'none',survey:'none',recheck:'none',draft:{},pos:'aq:vv',ans:{},vv:{},free:{},rv:{w:'25,5',neutered:'да',trainer:'нет',note:''},rans:{},rfree:{},chat:[],greeted:false,chatPrefill:'',chatBack:false,kbCat:'all',kbQ:'',kbId:'kb-3-3-3',plan:P().newPlan(),planFlt:'all',passedOpen:false,homeSlot:0,recI:null,recFrom:'plan',recheckKind:'s8d',recheckRows:null},o);
+const base=o=>Object.assign({email:'anna@mail.ru',loggedIn:true,onbDone:true,profile:'none',survey:'none',recheck:'none',uxLiteStatus:'none',uxLite:{q1:null,q2:null},uxLiteEntry:'post_recheck',events:[],draft:{},pos:'aq:vv',ans:{},vv:{},free:{},rv:{w:'25,5',neutered:'да',trainer:'нет',note:''},rans:{},rfree:{},chat:[],greeted:false,chatPrefill:'',chatBack:false,kbCat:'all',kbQ:'',kbId:'kb-3-3-3',plan:P().newPlan(),planFlt:'all',passedOpen:false,homeSlot:0,recI:null,recFrom:'plan',recheckKind:'s8d',recheckRows:null},o);
 /* анкета пройдена; code — состояние маршрута из mkPlan (new, work, work2, mid, limit, ret, last, done, stage2) или null, если портрет ещё не собран */
 const pv=(code,x={})=>base({profile:'done',survey:'done',pos:null,draft:filled(),vv:VV(),plan:code?P().mkPlan(code):P().newPlan(),...x});
 const recAt=(code,i,x={})=>()=>show('rec',pv(code,{recI:i,...x}));
@@ -49,6 +49,7 @@ const LIST=[
  ['home-e-two-work','S3 · Главная E: единая плашка плана (2 в работе)','Главная',()=>show('s3',pv('work2'))],
  ['home-e-recheck','S3 · Главная E-месяц: подошёл срок повторного замера','Главная',()=>show('s3',pv('work',{recheck:'due'}))],
  ['home-f','S3 · Главная F: месяц завершён','Главная',()=>show('s3',pv('done'))],
+ ['home-f-uxlite','S3 · Главная F + карточка «Оцените «Хвостун»» (ux_lite_status = pending)','Главная',()=>show('s3',pv('done',{recheck:'done',uxLiteStatus:'pending'}))],
  ['s4-empty','S4 · Профиль: пустая форма, «Готово» неактивна','Профиль',()=>show('s4',base())],
  ['s4-partial','S4 · Профиль: заполнена часть полей, «Готово» неактивна','Профиль',()=>show('s4',base({draft:{name:'Джесси',age:'6–12 месяцев',sex:'девочка'}}))],
  ['s4-date-future','S4 · Профиль: дата в будущем','Профиль',async()=>{await show('s4',base({draft:{...filled(),date:'01.01.2031'}}));await click('#app form .b1.w')}],
@@ -75,9 +76,13 @@ const LIST=[
  ['s8-error','S8 · Портрет не собрался','Портрет, итоги и продление',async()=>{P().st=pv(null);P().go('s8',{back:true,err:1,keep:true});await wait(80)}],
  ['s5-recheck-start','S5r · Повторный замер через месяц: вход и мотивация','Портрет, итоги и продление',()=>show('s5r',pv('work',{recheck:'due'}))],
  ['s7-recheck-intake','S7r · Повторный замер: короткая сверка за месяц','Портрет, итоги и продление',()=>show('aq:rv',pv('work',{recheck:'started'}))],
+ ['s8u-uxlite-empty','S8u · UX-Lite: пустой, «Отправить» неактивна','Портрет, итоги и продление',()=>show('uxlite',pv('stage2',{recheck:'done',uxLiteStatus:'pending',uxLite:{q1:null,q2:null}}))],
+ ['s8u-uxlite-partial','S8u · UX-Lite: выбран 1 ответ (Q1 = 4), «Отправить» неактивна','Портрет, итоги и продление',()=>show('uxlite',pv('stage2',{recheck:'done',uxLiteStatus:'pending',uxLite:{q1:4,q2:null}}))],
+ ['s8u-uxlite-filled','S8u · UX-Lite: оба выбраны (Q1 = 4, Q2 = 5), «Отправить» активна','Портрет, итоги и продление',()=>show('uxlite',pv('stage2',{recheck:'done',uxLiteStatus:'pending',uxLite:{q1:4,q2:5}}))],
+ ['s8u-uxlite-sending','S8u · UX-Lite: отправка ответа','Портрет, итоги и продление',async()=>{P().st=pv('stage2',{recheck:'done',uxLiteStatus:'pending',uxLite:{q1:4,q2:5}});P().go('uxlite',{back:true,keep:true,sending:true});await wait(80)}],
  ['s8-dynamics-domains','S8d · Итоги месяца (синий экран, шкала 0–4, до 3 доменов)','Портрет, итоги и продление',()=>show('s8d',pv('stage2',{recheck:'done'}))],
  ['s8-dynamics-calm','S8c · Нет сильных изменений (синий экран)','Портрет, итоги и продление',()=>show('s8c',pv('stage2',{recheck:'done'}))],
- ['pay-tariffs','pay · Продолжить поддержку (3 тарифа продления)','Портрет, итоги и продление',()=>show('pay',pv('stage2',{recheck:'done'}))],
+ ['pay-tariffs','pay · Продолжить поддержку (3 тарифа: 1 490 / 2 990 / 6 990 ₽)','Портрет, итоги и продление',()=>show('pay',pv('stage2',{recheck:'done'}))],
  ['wip-stub','wip · Сервис в разработке (заглушка после выбора периода)','Портрет, итоги и продление',()=>show('wip',pv('stage2',{recheck:'done'}))],
  ['s9-plan-new','S9 · План: выданы первые 2 рекомендации («Новые»)','План',()=>show('pl',pv('new'))],
  ['s9-plan-work','S9 · План: 1 в работе + 1 новая','План',()=>show('pl',pv('work'))],
@@ -124,7 +129,7 @@ function snapshot(){
   const a=$$('input,textarea',live),b=$$('input,textarea',ph);
   a.forEach((el,i)=>{const c=b[i];if(el.type==='checkbox'||el.type==='radio'){el.checked?c.setAttribute('checked',''):c.removeAttribute('checked')}
     else if(el.tagName==='TEXTAREA')c.textContent=el.value;else c.setAttribute('value',el.value)});
-  $$('*',ph).forEach(e=>{for(const k of [...e.attributes].map(x=>x.name))if(/^data-(r|c|x|i|k|d|m|a|g|s|rec|fit|off|q|kbc|art|pflt)$/.test(k))e.removeAttribute(k)});
+  $$('*',ph).forEach(e=>{for(const k of [...e.attributes].map(x=>x.name))if(/^data-(r|c|x|i|k|d|m|a|g|s|rec|fit|off|q|kbc|art|pflt|uxq|uxv|days|price)$/.test(k))e.removeAttribute(k)});
   $$('.r-anim,.r-nudge',ph).forEach(e=>e.classList.remove('r-anim','r-nudge'));ph.classList.remove('r-unl');
   $$('.dp-d.td',ph).forEach(e=>e.classList.remove('td')); /* отметка «сегодня» в календаре зависит от дня выгрузки — в эталон не идёт */
   return ph.outerHTML;
@@ -146,8 +151,8 @@ window.__exportScreens=async function(o={}){
   const VARIANTS=[['home-b',['320x568','667x375']],['s4-filled',['320x568','667x375','kb']],['s7-intro-form',['320x568','667x375','kb']],
     ['s7-section-4-intro',['320x568','667x375']],['s7-question-long-x',['320x568','667x375']],['s7-free-answer-filled',['320x568','kb']],
     ['s7-break-8',['320x568','667x375']],['chat-all-states',['320x568','667x375','kb']],['s2-login',['320x568','kb']],
-    ['home-e',['320x568','667x375']],['home-f',['320x568','667x375']],['s4b-portrait',['320x568','667x375']],['s8-ready',['320x568','667x375']],
-    ['s8-dynamics-domains',['320x568','667x375']],['pay-tariffs',['320x568']],
+    ['home-e',['320x568','667x375']],['home-f',['320x568','667x375']],['home-f-uxlite',['320x568','667x375']],['s4b-portrait',['320x568','667x375']],['s8-ready',['320x568','667x375']],
+    ['s8u-uxlite-filled',['320x568','667x375']],['s8-dynamics-domains',['320x568','667x375']],['pay-tariffs',['320x568']],
     ['s9-plan-mid',['320x568','667x375']],['s12-rec-work',['320x568','667x375']],['s13-result-helped',['320x568','667x375','kb']],
     ['s13-confirm-next',['320x568','667x375']],['s14-final',['320x568','667x375']]];
   const jobs=[];

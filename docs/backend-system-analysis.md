@@ -1,4 +1,4 @@
-# Системный анализ для бэкенд-разработчика: «Хвостун» (Пилот v2 · OpenAPI v2.1.0)
+# Системный анализ для бэкенд-разработчика: «Хвостун» (Пилот v2 · OpenAPI v2.2.0)
 
 Этот документ описывает **полную серверную логику, модель данных, алгоритмы расчёта и интеграции** мобильного веб-приложения «Хвостун».
 Строгий контракт запросов и ответов зафиксирован в [`../api/openapi.yaml`](../api/openapi.yaml), эталонные JSON-ответы лежат в [`../api/examples/`](../api/examples/).
@@ -33,15 +33,15 @@
 
 | Этап пути | Экраны | Запросы к API | Задачи бэкенда |
 |---|---|---|---|
-| **1. Вход и открытая регистрация по Email OTP** | `S1`, `S2a`, `S2b` | `POST /auth/otp/request`<br>`POST /auth/otp/verify`<br>`POST /auth/logout` | Генерация 6-значного кода, отправка письма, rate-limit (`E3`), создание нового пользователя при первом входе, запись согласия ПДн, выдача сессии на 30 дней. |
+| **1. Вход и открытая регистрация по Email OTP** | `S1`, `S2a`, `S2b` | `POST /auth/otp/request`<br>`POST /auth/otp/verify`<br>`POST /auth/logout` | Генерация 6-значного кода, отправка письма, rate-limit (`E3`), создание нового пользователя при первом входе, запись согласия ПДн и first-touch атрибуции (`utm_*`, `partner_code`, `cohort`), выдача сессии на 30 дней. |
 | **2. Стартовая поддержка «Вы взяли собаку»** | `onb:1..3` | `POST /onboarding/complete` | Показывается только при `onboarding_completed = false`. По завершении или «Пропустить» ставит `true`. |
-| **3. Оркестрация Главной и нижнего меню** | `S3` (`A..F`, `E-месяц`), 5 вкладок меню | `GET /me` | Вычисляет все статусы экрана, доступность разделов, счётчики активных рекомендаций (`plan_active_counts: {in_progress, new}`) для единой плашки «План адаптации» и отдаёт кличку в именительном и родительном падежах. |
+| **3. Оркестрация Главной и нижнего меню** | `S3` (`A..F`, `E-месяц`, `F + UX-Lite`), 5 вкладок меню | `GET /me` | Вычисляет все статусы экрана (включая `ux_lite_status` для карточки «Оцените «Хвостун»»), доступность разделов, счётчики активных рекомендаций (`plan_active_counts: {in_progress, new}`) для единой плашки «План адаптации» и отдаёт кличку в именительном и родительном падежах. |
 | **4. Раздел «Полезное» (открыт сразу)** | `Полезное` (`kb`, `kba`) | `GET /knowledge/articles`<br>`GET /knowledge/articles/{id}` | Отдаёт 3 курируемые статьи пилота сразу после входа (даже при `profile_status = none`); параметры `category` и `q` опциональны на пост-пилот. |
 | **5. Профиль собаки и черновик** | `S4`, `S4b` | `GET /profile`<br>`PUT /profile/draft`<br>`POST /profile` | Хранит черновик (`partial`) между устройствами, валидирует форму (`done`), склоняет кличку в родительный падеж, склеивает анкетные параметры для `S4b`. **В пилоте редактирование сохранённого профиля закрыто** (`409 profile_already_completed`). |
-| **6. Первичная и повторная анкета C-BARQ** | `S5`, `S5r`, `S7` | `GET /survey`, `POST /survey/start`, `POST /survey/recheck/start`, `PUT /survey/intake`, `PUT /survey/recheck/intake`, `PUT /survey/answers/{n}`, `PUT /survey/free/{n}`, `PUT /survey/position`, `POST /survey/finish` | Сохраняет каждый ответ на лету, помнит **самую дальнюю позицию**, через 30 дней включает `recheck_status = due` и пускает по короткому сценарию без длинного «Введения». |
-| **7. Портрет и «Итоги месяца» (`S8d` / `S8c`)** | `S8`, `S8d`, `S8c`, `S4b` | `GET /portrait`, `POST /portrait/retry`, `GET /dynamics/latest`, `GET /dynamics` | Считает баллы по 15 доменам, генерирует через LLM «Портрет» (4 блока в нужном роде), а со 2-го цикла — сравнивает домены с прошлым замером, определяет значимые изменения на стороне бэкенда и отдаёт **не более 3 доменов** в шкале **`0–4`** (при `changes = []` — экран «Нет сильных изменений»). |
+| **6. Первичная и повторная анкета C-BARQ** | `S5`, `S5r`, `S7` | `GET /survey`, `POST /survey/start`, `POST /survey/recheck/start`, `PUT /survey/intake`, `PUT /survey/recheck/intake`, `PUT /survey/answers/{n}`, `PUT /survey/free/{n}`, `PUT /survey/position`, `POST /survey/finish` | Сохраняет каждый ответ на лету, помнит **самую дальнюю позицию**, через 30 дней включает `recheck_status = due` и пускает по короткому сценарию без длинного «Введения». По завершении повторного замера возвращает `next_screen: "uxlite"` (при `ux_lite_status = pending`). |
+| **7. Портрет, опрос UX-Lite и «Итоги месяца» (`S8u`, `S8d` / `S8c`)** | `S8`, `S8u`, `S8d`, `S8c`, `S4b` | `GET /portrait`, `POST /portrait/retry`, `POST /feedback/ux-lite`, `GET /dynamics/latest`, `GET /dynamics` | Считает баллы по 15 доменам, генерирует через LLM «Портрет» (4 блока в нужном роде), принимает короткий опрос **UX-Lite** (`S8u`, шкала `1–5` → `0–100` по Lewis & Sauro, 2024) ДО итогов и тарифов, а со 2-го цикла сравнивает домены с прошлым замером и отдаёт **не более 3 доменов** в шкале **`0–4`** (при `changes = []` — экран «Нет сильных изменений»). |
 | **8. Очередь 30–40 рекомендаций (2 слота)** | `S9`, `S12`, `S13`, `S14` | `GET /plan`, `GET /recommendations/{id}`, `take`, `items/{item_id}`, `result`, `retry`, `postpone` | Ранжирует 30–40 рекомендаций в 6-блочной структуре, держит **до 2 активных рекомендаций одновременно** (скрывая `pending`), считает галочки плоского `checklist`, контролирует **лимит 2 пропуска в месяц** (сбрасывая его после повторной анкеты) и возвращает отложенные. |
-| **9. ИИ-чат, продление (заглушка) и аналитика** | `S10`, `pay`, `wip` | `GET /chat/messages`, `POST /chat/messages`, `DELETE /chat/messages/{id}`, `PUT .../feedback`, `POST /events` | Принимает сообщения с опциональным контекстом рекомендации (`S12`), отдаёт ответы и оценки; внутренние возможности ИИ и формат уведомлений команде определяются бэкендом (см. раздел 6 «Открытые вопросы»). Логирует выбор тарифа продления (`tariff_selected` без платёжного шлюза в пилоте). |
+| **9. ИИ-чат, продление (заглушка) и аналитика** | `S10`, `pay`, `wip` | `GET /chat/messages`, `POST /chat/messages`, `DELETE /chat/messages/{id}`, `PUT .../feedback`, `POST /events` | Принимает сообщения с опциональным контекстом рекомендации (`S12`), отдаёт ответы и оценки; внутренние возможности ИИ и формат уведомлений команде определяются бэкендом (см. раздел 6 «Открытые вопросы»). Логирует события UX-Lite и выбор тарифа продления (`tariff_selected`: `1490 / 2990 / 6990` без платёжного шлюза в пилоте). |
 
 ---
 
@@ -64,6 +64,10 @@
      - Создаём сессию в таблице `user_sessions` со сроком жизни **30 суток** (скользящее продление при активности раз в сутки).
      - Ставим `Set-Cookie: hvostun_session=<opaque_token>; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000` и дублируем `session_token` в теле ответа.
    - Если при любом запросе к защищённым методам сессия невалидна или истекла — возвращать `401` с телом `{"code": "E5", "message": "Сессия закончилась. Все ваши ответы сохранены"}`. На фронтенде это переводит на `S2a` с информационной плашкой `E5`, все данные пользователя уже лежат на сервере.
+4. **First-touch атрибуция входа и разделение когорт (для расчёта CAC):**
+   - В `POST /auth/otp/request` фронтенд может передать опциональный объект `attribution` (`utm_source`, `utm_medium`, `utm_campaign`, `partner_code`) из URL / реферального QR.
+   - При создании нового пользователя (`users`) сервер сохраняет эти поля **один раз (first-touch)** и **не перезаписывает** их при повторных входах.
+   - Поле `users.cohort` (`pilot | paid_partner | organic`, по умолчанию `pilot` для участников бесплатного пилота НИР 3; `paid_partner` при активном коде платного партнёра; `organic` для органики) позволяет в феврале–апреле 2027 считать партнёрский `CAC` чисто, без смешения с бесплатным пилотом.
 
 ---
 
@@ -84,6 +88,11 @@
   - `due` — прошло `>= 30 суток` с `last_survey.finished_at`, и новый цикл анкеты ещё не начат (на Главной и в Плане зажигается карточка мотивации «Месяц вместе»);
   - `started` — пользователь начал повторную анкету (`cycle_number >= 2`), в `survey_position` отдаётся точка продолжения повторной анкеты;
   - `done` — повторная анкета пройдена, есть готовый отчёт `DynamicsReport` (через следующие 30 дней статус снова автоматически станет `due`, так как правило можно вычислять на лету: `now >= recheck_due_at`).
+- `ux_lite_status`: статус короткого опроса **UX-Lite (`S8u`)** за последний завершённый повторный цикл (`cycle_number >= 2`):
+  - `none` — повторный замер ещё не завершён (`recheck_status != done`);
+  - `pending` — повторный замер завершён, но пользователь ещё не отправил и не пропустил UX-Lite за текущий цикл (показывается `S8u` после `pb:8` по Варианту А; при нажатии `← Назад` статус остаётся `pending`, и на Главной `S3` появляется карточка **«Оцените «Хвостун»»**);
+  - `submitted` — пользователь отправил оценки `Q1` и `Q2`;
+  - `skipped` — пользователь нажал «Пропустить».
 - **Склонение клички (`dog_name_genitive`):**
   - В заголовках *«Портрет Джесси»*, *«Динамика Барсика за месяц»*, *«Как изменилась Буся»* нужен родительный падеж с учётом пола собаки (`male / female`).
   - На бэкенде при `POST /profile` вычислять `dog_name_genitive` библиотекой морфологии (например, `pymorphy3` / `petrovich` с фолбэком на правила окончаний и проверкой: несклоняемые и составные клички возвращать без изменений) и сохранять в `dog_profiles.name_genitive`.
@@ -170,6 +179,31 @@
 - На вход LLM подаются: `DogProfile` (кличка, пол `мальчик/девочка`, возраст, откуда, как давно дома), `SurveyIntake`, рассчитанные баллы 15 доменов и непустые свободные ответы `SurveyFree`.
 - Выход LLM валидируется по JSON-схеме: ровно **4 блока** (`Кто он / Кто она`, `Люди и собаки`, `Обучение и разлука`, `Здоровье и темперамент`), строго в грамматическом роде пола собаки, без советов и чек-листов (советы идут только в Плане!). При таймауте > 25 с или невалидном JSON (после 1 авто-ретрая) ставится `portrait_status = failed` (пользователь на `S8` видит кнопку «Повторить» → `POST /portrait/retry`).
 
+#### 4.6. Короткий опрос UX-Lite (`S8u`, `POST /feedback/ux-lite`) и обезличенная выгрузка пилота (152-ФЗ)
+По протоколу пилота НИР 3 на 30-й день измеряется воспринимаемая польза и простота использования сервиса методикой **UX-Lite** (Lewis & Sauro, 2024; 2 утверждения по шкале `1..5` → итоговый балл `0..100`, порог успеха пилота `>= 78`).
+
+1. **Утверждённая маршрутизация (Вариант А + fallback «Назад»):**
+   - После завершения повторного замера (`POST /survey/finish` для `cycle_number >= 2`), если за этот `cycle_number` ещё нет записи в `ux_lite_responses`, бэкенд переводит `ux_lite_status` в `pending` и возвращает **`next_screen: "uxlite"`**.
+   - Экран `S8u` показывается **ДО `S8d / S8c` («Итоги месяца») и ДО `pay` (тарифы)** — это исключает selection bias (оценивают все прошедшие замер, а не только готовые продлить) и искажение оценки ценой.
+   - На `S8u`:
+     - **`Отправить`** (`status = "submitted"`) или **`Пропустить`** (`status = "skipped"`) сохраняют результат через `POST /feedback/ux-lite`, переводят `ux_lite_status` в `submitted` / `skipped` и ведут на `S8d / S8c` (если `entry_point = "post_recheck"`) либо обратно на `S3` (если `entry_point = "home_card"`). В рамках того же `cycle_number` экран повторно не показывается.
+     - **`← Назад`** НЕ отправляет запрос на сохранение (`ux_lite_status` остаётся `pending`): возвращает на `S8d / S8c` (при входе после анкеты) или на `S3` (при входе с карточки). Пока `ux_lite_status == "pending"`, на Главной (`S3`) отображается компактная белая карточка **«Оцените «Хвостун»»**, ведущая на `S8u`; после `submitted` или `skipped` она скрывается.
+2. **Точные формулы расчёта на бэкенде (хранить в БД с точностью до 2 знаков, без округления до целого):**
+   - `score_total = (q1_usefulness + q2_ease - 2) / 8 * 100` (`NUMERIC(5,2)`, шкала `0..100`; например, при `q1 = 4`, `q2 = 5` → `87.50`);
+   - `score_usefulness = (q1_usefulness - 1) * 25` (`NUMERIC(5,2)`, шкала `0..100`; при `q1 = 4` → `75.00`);
+   - `score_ease = (q2_ease - 1) * 25` (`NUMERIC(5,2)`, шкала `0..100`; при `q2 = 5` → `100.00`);
+   - при `status = "skipped"`: `q1_usefulness = null`, `q2_ease = null`, все `score_* = null`.
+3. **Валидация и идемпотентность (`POST /feedback/ux-lite`):**
+   - `status = "submitted"` требует целых `q1_usefulness` и `q2_ease` в диапазоне `1..5`; `status = "skipped"` требует `null` для обоих полей. При нарушении — `422 validation_error`.
+   - Если повторный замер за указанный `cycle_number` ещё не завершён — `409 recheck_not_due`.
+   - Повторная отправка за тот же `cycle_number` — `409 ux_lite_already_completed` (`UNIQUE (user_id, dog_pseudo_id, cycle_number)`).
+4. **Аналитика (`POST /events`):**
+   - `ux_lite_viewed`: `{"cycle_number": 2, "entry_point": "post_recheck" | "home_card"}`;
+   - `ux_lite_submitted`: `{"cycle_number": 2, "q1_usefulness": 1..5, "q2_ease": 1..5, "score_total": 0..100, "score_usefulness": 0..100, "score_ease": 0..100}`;
+   - `ux_lite_skipped`: `{"cycle_number": 2, "entry_point": "post_recheck" | "home_card"}`.
+5. **Обезличенная выгрузка для исследования пилота (152-ФЗ):**
+   - Реализовать аналитическую выгрузку (SQL view / CSV export `pilot_research_export`), объединяющую `ux_lite_responses` и баллы 15 доменов `C-BARQ` (`survey_cycles.domain_scores_json`) по связке **`(dog_pseudo_id, cycle_number)`** с полем `users.cohort`, **строго без email, IP-адресов и любых персональных данных владельца**.
+
 ---
 
 ### Модуль 6. Очередь из 30–40 рекомендаций, категории и месячный лимит «Не подошла»
@@ -235,8 +269,8 @@
 - **Объём пилота v2:** в интерфейсе отображаются **3 опубликованные статьи** без поиска и фильтра по рубрикам. Параметры `category` и `q` в `GET /knowledge/articles` опциональны и могут быть включены после пилота при расширении библиотеки.
 
 #### 7.2. Продление поддержки в пилоте (`pay` → `wip`)
-- После экрана итогов месяца (`S8d` / `S8c`) пользователь попадает на выбор периода (`14 дней — 1 490 ₽`, `30 дней — 2 990 ₽`, `90 дней — 7 990 ₽`).
-- **В пилоте v2 платёжный шлюз не интегрируется:** нажатие на любой период открывает экран-заглушку «Сервис в разработке» (`wip`) и отправляет событие аналитики `POST /events` с `name = "tariff_selected"` и `payload = {"period_days": 14 | 30 | 90, "price_rub": 1490 | 2990 | 7990}` для замера спроса.
+- После экрана итогов месяца (`S8d` / `S8c`) пользователь попадает на выбор периода (`14 дней — 1 490 ₽`, `30 дней — 2 990 ₽`, `90 дней — 6 990 ₽`).
+- **В пилоте v2 платёжный шлюз не интегрируется:** нажатие на любой период открывает экран-заглушку «Сервис в разработке» (`wip`) и отправляет событие аналитики `POST /events` с `name = "tariff_selected"` и `payload = {"period_days": 14 | 30 | 90, "price_rub": 1490 | 2990 | 6990}` для замера спроса.
 
 #### 7.3. ИИ-чат (`POST /chat/messages`) — контракт UI и зона решения бэкенда
 **Что фиксируется в контракте UI ↔ Бэкенд:**
@@ -262,6 +296,11 @@ CREATE TABLE users (
   email TEXT NOT NULL UNIQUE,
   onboarding_completed BOOLEAN NOT NULL DEFAULT FALSE,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  utm_source TEXT,
+  utm_medium TEXT,
+  utm_campaign TEXT,
+  partner_code TEXT,
+  cohort TEXT NOT NULL DEFAULT 'pilot' CHECK (cohort IN ('pilot','paid_partner','organic')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -297,6 +336,7 @@ CREATE TABLE user_consents (
 
 CREATE TABLE dog_profiles (
   user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  pseudo_id UUID NOT NULL UNIQUE DEFAULT gen_random_uuid(), -- dog_pseudo_id для обезличенной выгрузки пилота (152-ФЗ)
   status TEXT NOT NULL DEFAULT 'none' CHECK (status IN ('none','partial','done')),
   name TEXT,
   name_genitive TEXT,
@@ -351,6 +391,25 @@ CREATE TABLE dynamics_reports (
   unchanged_count SMALLINT NOT NULL DEFAULT 0,
   changes_json JSONB NOT NULL DEFAULT '[]'::jsonb, -- до 3 значимых изменений в шкале 0–4
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE ux_lite_responses (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  dog_pseudo_id UUID NOT NULL REFERENCES dog_profiles(pseudo_id) ON DELETE CASCADE,
+  cycle_number INTEGER NOT NULL CHECK (cycle_number >= 2),
+  status TEXT NOT NULL CHECK (status IN ('submitted','skipped')),
+  q1_usefulness SMALLINT CHECK (q1_usefulness BETWEEN 1 AND 5),
+  q2_ease SMALLINT CHECK (q2_ease BETWEEN 1 AND 5),
+  score_total NUMERIC(5,2),      -- (q1 + q2 - 2) / 8 * 100
+  score_usefulness NUMERIC(5,2), -- (q1 - 1) * 25
+  score_ease NUMERIC(5,2),       -- (q2 - 1) * 25
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (user_id, dog_pseudo_id, cycle_number),
+  CHECK (
+    (status = 'submitted' AND q1_usefulness IS NOT NULL AND q2_ease IS NOT NULL)
+    OR (status = 'skipped' AND q1_usefulness IS NULL AND q2_ease IS NULL)
+  )
 );
 
 CREATE TABLE categories_catalog (
@@ -454,7 +513,14 @@ CREATE TABLE analytics_events (
    - `POST .../retry` блокируется (`409 retry_already_active`), только если другая возвращённая (`returned = true`) уже находится в работе;
    - `POST .../postpone` у возвращённой рекомендации возвращает её в `not_fit`, **не меняя** `not_fit_left`;
    - завершение повторной анкеты (`POST /survey/finish`, `cycle >= 2`) сбрасывает `not_fit_left` обратно в **`2`**!
-8. **ИИ-чат и аналитика продления:** повторная отправка сообщения с тем же `client_id` не дублирует запись; выбор тарифа продления пишется в `analytics_events` (`tariff_selected`); если бэкенд включает классификатор `urgent` / `off_topic` / `no_answer`, ответы приходят с соответствующим полем `kind`.
+8. **ИИ-чат и аналитика продления:** повторная отправка сообщения с тем же `client_id` не дублирует запись; выбор тарифа продления пишется в `analytics_events` (`tariff_selected` с `price_rub: 1490 | 2990 | 6990`); если бэкенд включает классификатор `urgent` / `off_topic` / `no_answer`, ответы приходят с соответствующим полем `kind`.
+9. **UX-Lite (`POST /feedback/ux-lite`), маршрутизация Варианта А и first-touch атрибуция:**
+   - first-touch `attribution` (`utm_*`, `partner_code`) и `cohort` сохраняются при первой регистрации и не перезаписываются при повторном входе;
+   - `POST /survey/finish` для `cycle_number = 2` при отсутствии записи в `ux_lite_responses` возвращает `next_screen: "uxlite"` и выставляет `me.ux_lite_status = "pending"`;
+   - `POST /feedback/ux-lite` с `status = "submitted"`, `q1_usefulness = 4`, `q2_ease = 5` сохраняет `score_total = 87.50`, `score_usefulness = 75.00`, `score_ease = 100.00` (без округления до целого) и переводит `me.ux_lite_status` в `"submitted"`;
+   - `POST /feedback/ux-lite` с `status = "skipped"`, `q1_usefulness = null`, `q2_ease = null` переводит `me.ux_lite_status` в `"skipped"`;
+   - повторная отправка за тот же `cycle_number` возвращает `409 ux_lite_already_completed`; оценки вне `1..5` или несогласованные со `status` — `422`; попытка отправить до завершения повторного замера — `409 recheck_not_due`;
+   - обезличенный экспорт пилота соединяет `ux_lite_responses` и `domain_scores_json` по `(dog_pseudo_id, cycle_number)` с `cohort` и не содержит email или других ПДн.
 
 ---
 

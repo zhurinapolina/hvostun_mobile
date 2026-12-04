@@ -15,7 +15,8 @@ const blank=()=>({
   chat:[], greeted:false, chatPrefill:'', chatBack:false,
   kbCat:'all', kbQ:'', kbId:'kb-3-3-3',
   plan:newPlan(), planFlt:'all', passedOpen:false, homeSlot:0, recI:null, recFrom:'plan',
-  recheckKind:'s8d', recheckRows:null
+  recheckKind:'s8d', recheckRows:null,
+  uxLiteStatus:'none', uxLite:{q1:null,q2:null}, uxLiteEntry:'post_recheck', events:[]
 });
 function saveSt(){
   try{localStorage.setItem(LS_KEY,JSON.stringify({...st,chat:st.chat.filter(m=>m.t!=='typing')}))}catch(e){}
@@ -25,6 +26,8 @@ function loadSt(){
     const raw=localStorage.getItem(LS_KEY); if(!raw)return null;
     const d=JSON.parse(raw); if(!d||typeof d!=='object')return null;
     const s=Object.assign(blank(),d);
+    if(!s.uxLite||typeof s.uxLite!=='object')s.uxLite={q1:null,q2:null};
+    if(!Array.isArray(s.events))s.events=[];
     if(!s.plan||!Array.isArray(s.plan.recs)||s.plan.recs.length!==RC.length)s.plan=newPlan();
     else s.plan.recs.forEach(r=>{if(r&&r.ck)Object.keys(r.ck).forEach(k=>{if(k.includes('.'))delete r.ck[k]})});
     return s;
@@ -35,6 +38,12 @@ const later=(fn,ms)=>{const t=setTimeout(fn,ms);timers.push(t);return t};
 const clearTimers=()=>{timers.forEach(clearTimeout);timers=[];clearInterval(otpTimer)};
 const $=(s,r=app)=>r.querySelector(s), $$=(s,r=app)=>[...r.querySelectorAll(s)];
 function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.classList.remove('on'),2300)}
+/* СЕРВЕР: POST /events */
+function track(name,payload={}){
+  if(!Array.isArray(st.events))st.events=[];
+  st.events.push({name,screen:cur||null,payload,ts:new Date().toISOString()});
+  saveSt();
+}
 
 function homeKey(){
   if(st.profile==='none')return 'a';
@@ -106,7 +115,7 @@ function go(r,o={}){
   if(r==='profile')r=st.profile==='done'?'s4b':'s4';
   if(r==='home')r='s3';
   if(r==='chat'){if(o.tab||o.preset)st.chatBack=false;else if(!o.back)st.chatBack=!!cur&&cur!=='chat'}
-  if(!o.back&&cur!==r&&cur!=='s8'&&cur!=='s14'){stack.push(cur);try{history.pushState({n:stack.length},'')}catch(e){}}
+  if(!o.back&&cur!==r&&cur!=='s8'&&cur!=='s14'&&cur!=='uxlite'){stack.push(cur);try{history.pushState({n:stack.length},'')}catch(e){}}
   cur=r;
   saveSt();
   if(r.startsWith('aq:')){
@@ -116,7 +125,7 @@ function go(r,o={}){
   } else if(r.startsWith('onb:')){
     onb(+r.split(':')[1]);
   } else {
-    ({s1,s2,s2c,s3,s4,s4b,s5,s5r,s8,s8d,s8c,pay,wip,pl:plan,rec,s14,kb,kba,chat,e6})[r](o);
+    ({s1,s2,s2c,s3,s4,s4b,s5,s5r,s8,s8d,s8c,uxlite,pay,wip,pl:plan,rec,s14,kb,kba,chat,e6})[r](o);
   }
   paintPanel();
 }
@@ -453,7 +462,14 @@ function anketa(r){
           st.recheckRows=diffs.length?diffs.slice(0,3).map(x=>[x.t,x.b,x.a]):null;
         }
         stack=[];
-        go(st.recheckKind,{back:true});
+        if(st.uxLiteStatus==='none'||st.uxLiteStatus==='pending'){
+          st.uxLiteStatus='pending';
+          st.uxLiteEntry='post_recheck';
+          st.uxLite={q1:null,q2:null};
+          go('uxlite',{back:true});
+        }else{
+          go(st.recheckKind,{back:true});
+        }
       } else {
         st.survey='done'; st.pos=null; stack=[]; go('s8',{back:true});
       }
@@ -832,16 +848,94 @@ function s8c(){
   if(btns[0]){btns[0].textContent='Продолжить поддержку';btns[0].addEventListener('click',()=>go('pay'))}
   btns[1]?.addEventListener('click',()=>go('chat'));
 }
+/* S8u — короткий опрос UX-Lite (Lewis & Sauro, 2024; шкала 1–5 → 0–100, показывается ДО pay) */
+/* СЕРВЕР: POST /feedback/ux-lite {cycle_number, status, q1_usefulness, q2_ease} */
+const UX_LABELS={
+  1:'Полностью не согласен(а)',
+  2:'Скорее не согласен(а)',
+  3:'Затрудняюсь ответить',
+  4:'Скорее согласен(а)',
+  5:'Полностью согласен(а)'
+};
+function uxlite(o={}){
+  const entry=o.entry||st.uxLiteEntry||'post_recheck';
+  st.uxLiteEntry=entry;
+  if(!st.uxLite||typeof st.uxLite!=='object')st.uxLite={q1:null,q2:null};
+  if(o.q1!==undefined)st.uxLite.q1=o.q1;
+  if(o.q2!==undefined)st.uxLite.q2=o.q2;
+  let sending=!!o.sending;
+  if(!sending)track('ux_lite_viewed',{cycle_number:2,entry_point:entry});
+  const scale=(key,id,text,val)=>{
+    const btns=[1,2,3,4,5].map(n=>`<button class="r-uxb${val===n?' on':''}" type="button" data-uxq="${key}" data-uxv="${n}" aria-pressed="${val===n}"${sending?' disabled':''}>${n}</button>`).join('');
+    const rd=val?`<p class="r-uxv">${val} — ${UX_LABELS[val]}</p>`:'<p class="r-uxv emp" aria-hidden="true">&nbsp;</p>';
+    return `<div class="r-uxg"><p class="r-uxq" id="${id}">${text}</p><div class="r-uxs" role="group" aria-labelledby="${id}">${btns}</div><div class="r-uxa"><span>1 — Полностью не согласен(а)</span><span>5 — Полностью согласен(а)</span></div>${rd}</div>`;
+  };
+  const leave=()=>{
+    if(entry==='home_card')go('s3',{back:true});
+    else go(st.recheckKind||'s8d',{back:true});
+  };
+  const draw=(focusSel)=>{
+    const q1=st.uxLite.q1, q2=st.uxLite.q2, ready=!!(q1&&q2);
+    const foot=sending
+      ?`<button class="b1 w" type="button" disabled aria-busy="true">${ICON.spin}Отправляем…</button>`
+      :`<button class="${ready?'b1':'b0'} w" type="button" data-a="ux-send"${ready?'':' disabled'}>Отправить</button><a class="lk" href="#" data-a="ux-skip">Пропустить</a>`;
+    const p=mountH(`<div class="ph"><div class="hd"><button class="ic" type="button" aria-label="Назад"${sending?' disabled':''}>${IC('back',20)}</button><span class="t"></span></div><div class="mn r-uxm"><h1 class="r-h1">Как вам месяц с «Хвостуном»?</h1>${scale('q1','ux-q1','Возможности «Хвостуна» отвечают моим потребностям',q1)}<hr class="r-uxdiv">${scale('q2','ux-q2','«Хвостуном» легко пользоваться',q2)}</div><div class="r-fb">${foot}</div></div>`,'');
+    $('.hd .ic',p)?.addEventListener('click',()=>{if(!sending&&!busy)leave()});
+    p.addEventListener('click',e=>{
+      if(sending||busy)return;
+      const b=e.target.closest('[data-uxq]');
+      if(b){
+        const k=b.dataset.uxq, v=+b.dataset.uxv;
+        st.uxLite[k]=v; saveSt();
+        const sc=$('.mn',p), y=sc?sc.scrollTop:0;
+        draw(`[data-uxq="${k}"][data-uxv="${v}"]`);
+        const sc2=$('.mn'); if(sc2)sc2.scrollTop=y;
+        return;
+      }
+      if(e.target.closest('[data-a="ux-send"]')){
+        if(!st.uxLite.q1||!st.uxLite.q2)return;
+        busy=true; sending=true; draw();
+        later(()=>{
+          const v1=st.uxLite.q1, v2=st.uxLite.q2;
+          const score_usefulness=(v1-1)*25;
+          const score_ease=(v2-1)*25;
+          const score_total=+(((v1+v2-2)/8*100).toFixed(2));
+          st.uxLiteStatus='submitted';
+          track('ux_lite_submitted',{cycle_number:2,q1_usefulness:v1,q2_ease:v2,score_total,score_usefulness,score_ease});
+          busy=false;
+          if(entry==='home_card'){go('s3',{back:true});toast('Спасибо за оценку!')}
+          else go(st.recheckKind||'s8d',{back:true});
+        },500);
+        return;
+      }
+      if(e.target.closest('[data-a="ux-skip"]')){
+        e.preventDefault();
+        st.uxLiteStatus='skipped';
+        st.uxLite={q1:null,q2:null};
+        track('ux_lite_skipped',{cycle_number:2,entry_point:entry});
+        leave();
+      }
+    });
+    if(focusSel)$(focusSel,p)?.focus({preventScroll:true});
+  };
+  draw();
+}
 function pay(){
   const dogN=escH((st.draft&&st.draft.name||'Джесси').trim());
   const plans=[
-    ['14 дней','1 490 ₽','Короткий цикл поддержки и рекомендаций',false],
-    ['30 дней','2 990 ₽','Полный месяц плана + повторный замер',false],
-    ['90 дней','7 990 ₽','Три месяца спокойной адаптации',false]
+    [14,1490,'14 дней','1 490 ₽','Короткий цикл поддержки и рекомендаций',false],
+    [30,2990,'30 дней','2 990 ₽','Полный месяц плана + повторный замер',false],
+    [90,6990,'90 дней','6 990 ₽','Три месяца спокойной адаптации',false]
   ];
-  const cards=plans.map(([t,pr,ds,best])=>`<button class="r-tariff${best?' best':''}" type="button" data-r="wip"><span class="lf"><span class="tm">${t}</span><span class="ds">${ds}</span></span><span class="pr">${pr}</span></button>`).join('');
+  const cards=plans.map(([days,price,t,pr,ds,best])=>`<button class="r-tariff${best?' best':''}" type="button" data-days="${days}" data-price="${price}"><span class="lf"><span class="tm">${t}</span><span class="ds">${ds}</span></span><span class="pr">${pr}</span></button>`).join('');
   const p=mountH(`<div class="ph"><div class="hd"><button class="ic" type="button" aria-label="Назад">${IC('back',20)}</button><span class="t"></span></div><div class="mn"><h1 class="r-h1">Продолжить поддержку</h1><p class="r-tx">Выберите период, чтобы открыть новый этап плана и продолжить сопровождение для ${dogN}.</p><div class="r-plan-list">${cards}</div></div></div>`,'');
   $('.hd .ic',p)?.addEventListener('click',()=>back());
+  p.addEventListener('click',e=>{
+    const b=e.target.closest('.r-tariff');
+    if(!b||busy)return;
+    track('tariff_selected',{period_days:+b.dataset.days,price_rub:+b.dataset.price});
+    go('wip');
+  });
 }
 function wip(){
   const p=mountH(`<div class="ph"><div class="hd"><button class="ic" type="button" aria-label="Назад">${IC('back',20)}</button><span class="t"></span></div><div class="mn" style="justify-content:center;align-items:center;text-align:center;gap:16px"><div style="flex:none;width:100%;height:200px;display:flex;align-items:center;justify-content:center"><img class="dg" src="${V.img.leash_b}" alt="" style="max-width:100%;max-height:100%;object-fit:contain"></div><p class="r-h2" role="status">Сервис в разработке</p><p class="r-sub" style="max-width:300px">Продление поддержки скоро откроется — пройденные рекомендации уже сохранены</p></div><div style="flex:none;padding:16px 16px 16px"><button class="b1 w" type="button" data-r="plan">Вернуться к пройденному плану</button></div><nav class="nv"></nav></div>`,'plan');
@@ -916,6 +1010,13 @@ function paintHome(k,p){
     if(!$('.r-ti',kbTile))kbTile.insertAdjacentHTML('afterbegin',`<span class="r-ti lil">${KB_ICO}</span>`);
     const kbB=$('.bd2 b',kbTile); if(kbB)kbB.textContent='Полезное';
   }
+  if(st.recheck==='done'&&st.uxLiteStatus==='pending'){
+    const grid=$('.r-s2',p);
+    if(grid&&!$('[data-a="open-uxlite"]',grid)){
+      grid.insertAdjacentHTML('afterbegin',`<a class="r-sc wide r-sh" href="#" data-a="open-uxlite"><span class="r-ti lil">${IC('up',20)}</span><span class="bd2"><b>Оцените «Хвостун»</b></span><span class="go">${IC('chev',20)}</span></a>`);
+    }
+  }
+  p.querySelector('[data-a="open-uxlite"]')?.addEventListener('click',e=>{e.preventDefault();st.uxLiteEntry='home_card';st.uxLite={q1:null,q2:null};go('uxlite',{entry:'home_card'})});
   p.querySelector('[data-a="go-recheck"]')?.addEventListener('click',e=>{e.preventDefault();go(st.recheck==='started'?(st.pos||'aq:rv'):'s14')});
 }
 
@@ -1256,6 +1357,7 @@ const JUMP=[
   ['E Середина плана','s3',{...PV,plan:'mid'}],
   ['E + Повторный замер','s3',{...PV,plan:'work',recheck:'due'}],
   ['F Месяц завершён','s3',{...PV,plan:'done'}],
+  ['F + UX-Lite (pending)','s3',{...PV,plan:'done',recheck:'done',uxLiteStatus:'pending'}],
   ['S4 Форма профиля','s4',{onbDone:true}],
   ['Профиль + динамика','s4b',{...PV,plan:'stage2',recheck:'done'}],
   ['S5 Вход в анкету','s5',PD],
@@ -1266,6 +1368,7 @@ const JUMP=[
   ['Сверка за месяц','aq:rv',{...PV,plan:'work',recheck:'started'}],
   ['Результат: есть изменения','s8d',{...PV,plan:'stage2',recheck:'done'}],
   ['Результат: без изменений','s8c',{...PV,plan:'stage2',recheck:'done'}],
+  ['S8u UX-Lite','uxlite',{...PV,plan:'stage2',recheck:'done',uxLiteStatus:'pending'}],
   ['S8 Портрет готов','s8',{...PV,plan:'new'}],
   ['План (2 активные)','pl',{...PV,plan:'mid'}],
   ['План лимит 2/мес','pl',{...PV,plan:'limit'}],
@@ -1302,7 +1405,7 @@ function paintPanel(){
   p.querySelector('#t-kb').setAttribute('aria-pressed',kbs);
   p.querySelector('#t-safe').setAttribute('aria-pressed',safe);
 }
-document.getElementById('panel').innerHTML=`<h1>Хвостун</h1><p>Кликабельный прототип Пилот v2: OTP по почте, онбординг поддержки, 2 активные 6-блочные рекомендации с 8 категориями, «Полезное» (3 статьи), повторная анкета через месяц (итоги 0–4 и продление), обновлённый ИИ-чат.</p>
+document.getElementById('panel').innerHTML=`<h1>Хвостун</h1><p>Кликабельный прототип Пилот v2: OTP по почте, онбординг поддержки, 2 активные 6-блочные рекомендации с 8 категориями, «Полезное» (3 статьи), повторная анкета через месяц, опрос UX-Lite (S8u), итоги 0–4 и продление (1 490 / 2 990 / 6 990 ₽), обновлённый ИИ-чат.</p>
 <div><h2>Размер телефона</h2><div class="seg">${Object.entries(DEV).map(([k,d])=>`<button type="button" data-d="${k}">${d.n}</button>`).join('')}</div></div>
 <div><h2>Проверка</h2><div class="seg"><button type="button" id="t-kb" hidden>Клавиатура открыта</button><button type="button" id="t-safe">Безопасные зоны</button></div><p style="margin-top:8px">Клавиатура появляется сама при нажатии на поле.</p></div>
 <div><h2>Перейти к экрану</h2><div class="list">${JUMP.map((j,i)=>`<button type="button" data-j="${i}">${j[0]}</button>`).join('')}</div></div>

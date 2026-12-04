@@ -1,22 +1,23 @@
 openapi: 3.0.3
 info:
   title: Хвостун — API мобильного приложения (Пилот v2, зафиксированный контракт)
-  version: "2.1.0"
+  version: "2.2.0"
   description: |
     Зафиксированный контракт взаимодействия между мобильным фронтендом «Хвостуна» и бэкендом (Пилот v2).
-    Синхронизирован с экспертным контуром `hvostun.pro` (15 скорируемых доменов C-BARQ + 8 категорий рекомендаций).
+    Синхронизирован с экспертным контуром `hvostun.pro` (15 скорируемых доменов C-BARQ + 8 категорий рекомендаций), протоколом пилота НИР 3 и финмоделью v4.6.
 
     Ключевые архитектурные инварианты Пилота v2:
-    1. **Вход и открытая регистрация по Email OTP**: паролей нет. Если email новый — создаётся пользователь с `onboarding_completed = false` (показываются 3 стартовых экрана поддержки «Вы взяли собаку»).
+    1. **Вход и открытая регистрация по Email OTP**: паролей нет. Если email новый — создаётся пользователь с `onboarding_completed = false` (показываются 3 стартовых экрана поддержки «Вы взяли собаку»). При первом входе дополнительно сохраняется first-touch атрибуция (`utm_source`, `utm_medium`, `utm_campaign`, `partner_code`) и когорта (`pilot | paid_partner | organic`).
     2. **Профиль собаки (`S4` / `S4b`)**: заполняется один раз; в пилоте v2 редактирование сохранённого профиля (`status = done`) закрыто (`S4b` только чтение). Вес, стерилизация и работа со специалистом обновляются в срезе через повторную сверку за месяц (`PUT /survey/recheck/intake`).
     3. **Прогрессивная очередь из 30–40 рекомендаций (до 2 активных слотов)**: ранжируется на сервере; фронтенду отдаются ТОЛЬКО до 2 активных (`active[]`, обе можно взять в работу одновременно) и пройденные рекомендации (`passed[]`). Будущие шаги (`pending`) и общая длина очереди скрыты.
     4. **Унифицированная 6-блочная структура рекомендации (`S12`)**: каждая рекомендация строго состоит из 6 полей: 1) `title` — название в унифицированном формате (повелительное наклонение), 2) `why_for_dog` — почему важно для этой собаки (коротко), 3) `description` — описание, 4) `checklist` — плоский чек-лист действий (`[{id, text, checked}]`), по которому считаются `checked / total`, 5) `timeline` — ориентиры по срокам (`string | null`, если `null` — блок скрыт), 6) `criteria` — критерии выполнения (`string[]`).
     5. **Категории и иллюстрации**: справочник 8 категорий (`categories_catalog`) хранится на сервере; в каждой карточке `RecCard` / `Recommendation` бэкенд присылает `category`, `category_title`, `category_color` (HEX) и `category_image_url` (SVG `cat-*.svg`), а в статьях «Полезного» — `category_color`.
     6. **Месячный лимит «Не подошла»**: не более 2 отложенных рекомендаций за текущий месячный цикл (`not_fit_left: 0..2`). Лимит сбрасывается в 2 после завершения повторной анкеты через 30 дней (`POST /survey/finish` для `cycle_number >= 2`). «Отложить снова» у возвращённой лимит не тратит.
-    7. **Повторный замер через месяц и «Итоги месяца» (`S8d` / `S8c`)**: через 30 дней открывается повторный замер (`recheck_status = due`) с короткой сверкой вместо длинного «Введения». В отчёте `GET /dynamics/latest` возвращаются баллы по шкале **0–4** (`prev_score`, `curr_score`) и **не более 3 самых значимых доменов** (`changes`, `maxItems: 3`); критерий значимости рассчитывается на стороне бэкенда. При `changes = []` фронтенд показывает экран «Нет сильных изменений» (`S8c`).
+    7. **Повторный замер через месяц, UX-Lite (`S8u`) и «Итоги месяца» (`S8d` / `S8c`)**: через 30 дней открывается повторный замер (`recheck_status = due`) с короткой сверкой вместо длинного «Введения». По завершении повторного замера (`cycle_number >= 2`) при `ux_lite_status = pending` бэкенд возвращает `next_screen: "uxlite"` (Вариант А: опрос UX-Lite показывается ДО итогов и ДО экрана тарифов `pay`, чтобы избежать смещения выборки и влияния цены). При выходе с `S8u` по «Назад» статус остаётся `pending` и на Главной (`S3`) показывается компактная карточка «Оцените «Хвостун»». В отчёте `GET /dynamics/latest` возвращаются баллы по шкале **0–4** (`prev_score`, `curr_score`) и **не более 3 самых значимых доменов** (`changes`, `maxItems: 3`); при `changes = []` фронтенд показывает экран «Нет сильных изменений» (`S8c`).
     8. **Раздел «Полезное»** (`/knowledge/articles`, бывшая «База знаний»): доступен сразу после входа по OTP, даже при `profile_status = none`. В пилоте отдаёт 3 курируемые статьи без поиска и фильтра.
-    9. **Продление поддержки (`pay` → `wip`)**: выбор периода (`14 / 30 / 90 дней`) в пилоте ведёт на заглушку «Сервис в разработке»; платёжного шлюза в пилоте нет, интерес фиксируется событием `POST /events` (`tariff_selected`).
+    9. **Продление поддержки (`pay` → `wip`)**: 3 равнозначных белых тарифа (`14 дней — 1 490 ₽`, `30 дней — 2 990 ₽`, `90 дней — 6 990 ₽`) в пилоте ведут на заглушку «Сервис в разработке»; платёжного шлюза в пилоте нет, интерес фиксируется событием `POST /events` (`tariff_selected`, `price_rub: 1490 | 2990 | 6990`).
     10. **ИИ-чат**: принимает опциональный контекст (`recommendation`, `article`, `dynamics` — например, по кнопке чата в шапке `S12`) и отдаёт структурированный Markdown; макеты поддерживают типы ответа `answer`, `urgent`, `off_topic`, `no_answer` (конкретные возможности ИИ определяются бэкендом).
+    11. **UX-Lite и обезличенный экспорт пилота (152-ФЗ)**: `POST /feedback/ux-lite` сохраняет сырые баллы `q1_usefulness`, `q2_ease` (`1..5`) и вычисленные шкалы `0..100` (`score_total`, `score_usefulness`, `score_ease`), один раз за `cycle_number` (повторный вызов → `409 ux_lite_already_completed`). В аналитическую выгрузку пилота данные UX-Lite и C-BARQ связываются по псевдонимному `dog_pseudo_id` и `cycle_number` без ПДн.
 servers:
   - url: /api/v1
 security:
@@ -39,6 +40,7 @@ paths:
                 email: {type: string, format: email, example: "anna@mail.ru"}
                 consent: {type: boolean, enum: [true], description: "Подтверждение согласия на обработку ПДн"}
                 consent_version: {type: string, example: "2026-12-v1"}
+                attribution: {$ref: "#/components/schemas/AttributionInput"}
       responses:
         "200":
           description: Код отправлен на почту
@@ -220,7 +222,7 @@ paths:
                 required: [cycle_number, next_screen, me]
                 properties:
                   cycle_number: {type: integer, example: 1}
-                  next_screen: {type: string, enum: [portrait, dynamics], description: "portrait для 1-й анкеты (S8), dynamics для повторной (S8-diff)"}
+                  next_screen: {type: string, enum: [portrait, uxlite, dynamics], description: "portrait для 1-й анкеты (S8), uxlite для повторной при ux_lite_status = pending (S8u → S8d/S8c), dynamics если UX-Lite за этот цикл уже завершён"}
                   me: {$ref: "#/components/schemas/Me"}
         "422": {description: Не все 42 вопроса или обязательные поля заполнены, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
@@ -438,20 +440,43 @@ paths:
       responses:
         "204": {description: Оценка сохранена}
 
-  /events:
+  /feedback/ux-lite:
     post:
-      summary: Записать продуктовое событие аналитики
+      summary: Сохранить ответы или пропуск короткого опроса UX-Lite (S8u, Lewis & Sauro, 2024; шкала 1–5 → 0–100)
+      description: |
+        Отправляется один раз за месячный цикл (`cycle_number >= 2`) с экрана `S8u` (после повторного замера по Варианту А или с карточки «Оцените «Хвостун»» на Главной `S3`).
+        - При `status = submitted`: обязательны целые `q1_usefulness` (1..5) и `q2_ease` (1..5). Бэкенд вычисляет и сохраняет `score_total = (q1 + q2 - 2) / 8 * 100` (точность до 2 знаков, без округления до целого), `score_usefulness = (q1 - 1) * 25`, `score_ease = (q2 - 1) * 25`.
+        - При `status = skipped`: `q1_usefulness` и `q2_ease` должны быть `null`, вычисляемые `score_*` равны `null`.
+        - Идемпотентность: повторная отправка за тот же `cycle_number` возвращает `409 Conflict` (`ux_lite_already_completed`).
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [name]
-              properties:
-                name: {type: string}
-                screen: {type: string}
-                payload: {type: object}
+            schema: {$ref: "#/components/schemas/UxLiteInput"}
+      responses:
+        "200":
+          description: Ответ или пропуск сохранён; ux_lite_status обновлён на submitted или skipped
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/UxLiteResponse"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "409": {description: "Повторный замер ещё не пройден (recheck_not_due) или опрос UX-Lite за этот cycle_number уже завершён (ux_lite_already_completed)", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "422": {description: "Некорректные значения q1_usefulness / q2_ease (вне 1..5 или не соответствуют status)", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+
+  /events:
+    post:
+      summary: Записать продуктовое событие аналитики (включая tariff_selected и события UX-Lite)
+      description: |
+        Ключевые события Пилота v2:
+        - `ux_lite_viewed`: `{"cycle_number": 2, "entry_point": "post_recheck" | "home_card"}`
+        - `ux_lite_submitted`: `{"cycle_number": 2, "q1_usefulness": 1..5, "q2_ease": 1..5, "score_total": 0..100, "score_usefulness": 0..100, "score_ease": 0..100}`
+        - `ux_lite_skipped`: `{"cycle_number": 2, "entry_point": "post_recheck" | "home_card"}`
+        - `tariff_selected`: `{"period_days": 14 | 30 | 90, "price_rub": 1490 | 2990 | 6990}`
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/EventInput"}
       responses:
         "204": {description: Принято}
 
@@ -511,7 +536,7 @@ components:
     Me:
       type: object
       additionalProperties: false
-      required: [email, onboarding_completed, profile_status, survey_status, portrait_status, plan_status, recheck_status]
+      required: [email, onboarding_completed, profile_status, survey_status, portrait_status, plan_status, recheck_status, ux_lite_status]
       properties:
         email: {type: string, format: email}
         onboarding_completed: {type: boolean}
@@ -531,9 +556,59 @@ components:
             new: {type: integer, minimum: 0, maximum: 2}
         recheck_status: {type: string, enum: [none, due, started, done], description: "due — прошло >= 30 дней с прошлой анкеты, показываем мотивацию замера"}
         recheck_due_at: {type: string, format: date-time, nullable: true}
+        ux_lite_status:
+          type: string
+          enum: [none, pending, submitted, skipped]
+          description: "none — повторный замер ещё не пройден; pending — повторный замер пройден, UX-Lite ещё не отправлен и не пропущен (показывается S8u или карточка на Главной); submitted — ответы отправлены; skipped — пропущен"
         dog_name: {type: string, nullable: true, example: "Джесси"}
         dog_name_genitive: {type: string, nullable: true, example: "Джесси", description: "Кличка в родительном падеже для заголовков «Портрет …», «Динамика …»"}
         dog_sex: {type: string, enum: [male, female], nullable: true}
+
+    AttributionInput:
+      type: object
+      additionalProperties: false
+      nullable: true
+      description: "First-touch атрибуция входа при регистрации (сохраняется один раз в users для чистого расчёта CAC по когортам pilot | paid_partner | organic)"
+      properties:
+        utm_source: {type: string, maxLength: 128, nullable: true, example: "shelter_partner"}
+        utm_medium: {type: string, maxLength: 128, nullable: true, example: "qr_flyer"}
+        utm_campaign: {type: string, maxLength: 128, nullable: true, example: "pilot_nir3_dec2026"}
+        partner_code: {type: string, maxLength: 128, nullable: true, example: "PARTNER_MSK_01"}
+
+    UxLiteInput:
+      type: object
+      additionalProperties: false
+      required: [cycle_number, status, q1_usefulness, q2_ease]
+      description: "Тело запроса POST /feedback/ux-lite. При status = submitted оба балла 1..5 обязательны; при status = skipped оба равны null"
+      properties:
+        cycle_number: {type: integer, minimum: 2, example: 2}
+        status: {type: string, enum: [submitted, skipped]}
+        q1_usefulness: {type: integer, minimum: 1, maximum: 5, nullable: true, example: 4, description: "Возможности «Хвостуна» отвечают моим потребностям (1..5 или null при skipped)"}
+        q2_ease: {type: integer, minimum: 1, maximum: 5, nullable: true, example: 5, description: "«Хвостуном» легко пользоваться (1..5 или null при skipped)"}
+
+    UxLiteResponse:
+      type: object
+      additionalProperties: false
+      required: [cycle_number, status, ux_lite_status, score_total, score_usefulness, score_ease, created_at]
+      description: "Результат сохранения UX-Lite (баллы в шкале 0..100 с точностью до 2 знаков; при skipped — null)"
+      properties:
+        cycle_number: {type: integer, minimum: 2, example: 2}
+        status: {type: string, enum: [submitted, skipped]}
+        ux_lite_status: {type: string, enum: [submitted, skipped]}
+        score_total: {type: number, minimum: 0, maximum: 100, nullable: true, example: 87.5, description: "(q1_usefulness + q2_ease - 2) / 8 * 100"}
+        score_usefulness: {type: number, minimum: 0, maximum: 100, nullable: true, example: 75, description: "(q1_usefulness - 1) * 25"}
+        score_ease: {type: number, minimum: 0, maximum: 100, nullable: true, example: 100, description: "(q2_ease - 1) * 25"}
+        created_at: {type: string, format: date-time, example: "2026-12-14T10:15:00Z"}
+
+    EventInput:
+      type: object
+      additionalProperties: false
+      required: [name]
+      description: "Продуктовое событие аналитики (POST /events)"
+      properties:
+        name: {type: string, example: "tariff_selected"}
+        screen: {type: string, nullable: true, example: "pay"}
+        payload: {type: object, additionalProperties: true, nullable: true}
 
     ProfileDraftInput:
       type: object
@@ -865,9 +940,10 @@ components:
             - retry_already_active
             - not_in_progress
             - recheck_not_due
+            - ux_lite_already_completed
             - validation_error
             - not_found
-          description: "Код ошибки: E2 (неверный OTP), E3 (rate limit), E5 (сессия истекла), E6 (сервис недоступен), E14/E24 (чат), profile_already_completed, not_fit_limit, retry_already_active, not_in_progress, recheck_not_due, validation_error, not_found"
+          description: "Код ошибки: E2 (неверный OTP), E3 (rate limit), E5 (сессия истекла), E6 (сервис недоступен), E14/E24 (чат), profile_already_completed, not_fit_limit, retry_already_active, not_in_progress, recheck_not_due, ux_lite_already_completed, validation_error, not_found"
         message: {type: string}
         retry_after_sec: {type: integer, nullable: true}
         fields: {type: object, additionalProperties: {type: string}}

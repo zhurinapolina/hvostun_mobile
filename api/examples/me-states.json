@@ -10,6 +10,7 @@
     "plan_active_counts": null,
     "recheck_status": "none",
     "recheck_due_at": null,
+    "ux_lite_status": "none",
     "dog_name": null,
     "dog_name_genitive": null,
     "dog_sex": null
@@ -25,6 +26,7 @@
     "plan_active_counts": null,
     "recheck_status": "none",
     "recheck_due_at": null,
+    "ux_lite_status": "none",
     "dog_name": "Джесси",
     "dog_name_genitive": "Джесси",
     "dog_sex": "female"
@@ -40,6 +42,7 @@
     "plan_active_counts": null,
     "recheck_status": "none",
     "recheck_due_at": null,
+    "ux_lite_status": "none",
     "dog_name": "Джесси",
     "dog_name_genitive": "Джесси",
     "dog_sex": "female"
@@ -55,6 +58,7 @@
     "plan_active_counts": null,
     "recheck_status": "none",
     "recheck_due_at": null,
+    "ux_lite_status": "none",
     "dog_name": "Джесси",
     "dog_name_genitive": "Джесси",
     "dog_sex": "female"
@@ -70,6 +74,7 @@
     "plan_active_counts": null,
     "recheck_status": "none",
     "recheck_due_at": "2026-12-14T10:00:00Z",
+    "ux_lite_status": "none",
     "dog_name": "Джесси",
     "dog_name_genitive": "Джесси",
     "dog_sex": "female"
@@ -85,6 +90,7 @@
     "plan_active_counts": null,
     "recheck_status": "none",
     "recheck_due_at": "2026-12-14T10:00:00Z",
+    "ux_lite_status": "none",
     "dog_name": "Джесси",
     "dog_name_genitive": "Джесси",
     "dog_sex": "female"
@@ -103,6 +109,7 @@
     },
     "recheck_status": "none",
     "recheck_due_at": "2026-12-14T10:00:00Z",
+    "ux_lite_status": "none",
     "dog_name": "Джесси",
     "dog_name_genitive": "Джесси",
     "dog_sex": "female"
@@ -121,6 +128,7 @@
     },
     "recheck_status": "none",
     "recheck_due_at": "2026-12-14T10:00:00Z",
+    "ux_lite_status": "none",
     "dog_name": "Джесси",
     "dog_name_genitive": "Джесси",
     "dog_sex": "female"
@@ -139,6 +147,7 @@
     },
     "recheck_status": "none",
     "recheck_due_at": "2026-12-14T10:00:00Z",
+    "ux_lite_status": "none",
     "dog_name": "Джесси",
     "dog_name_genitive": "Джесси",
     "dog_sex": "female"
@@ -157,6 +166,26 @@
     },
     "recheck_status": "due",
     "recheck_due_at": "2026-12-14T10:00:00Z",
+    "ux_lite_status": "none",
+    "dog_name": "Джесси",
+    "dog_name_genitive": "Джесси",
+    "dog_sex": "female"
+  },
+  "F_повторный_замер_пройден_ожидает_ux_lite": {
+    "email": "anna@mail.ru",
+    "onboarding_completed": true,
+    "profile_status": "done",
+    "survey_status": "done",
+    "survey_position": null,
+    "portrait_status": "ready",
+    "plan_status": "stage_done",
+    "plan_active_counts": {
+      "in_progress": 0,
+      "new": 0
+    },
+    "recheck_status": "done",
+    "recheck_due_at": "2027-01-13T10:00:00Z",
+    "ux_lite_status": "pending",
     "dog_name": "Джесси",
     "dog_name_genitive": "Джесси",
     "dog_sex": "female"
@@ -175,6 +204,7 @@
     },
     "recheck_status": "done",
     "recheck_due_at": "2027-01-13T10:00:00Z",
+    "ux_lite_status": "submitted",
     "dog_name": "Джесси",
     "dog_name_genitive": "Джесси",
     "dog_sex": "female"

@@ -254,7 +254,7 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 #app .r-cat,#app .r-st,#app .r-wk{max-width:100%;box-sizing:border-box}
 #app .r-top:has(>.pic) .t{max-width:min(222px,calc(100% - 120px))}
 #app .r-fb{padding:var(--s16) max(16px,env(safe-area-inset-right,0px)) calc(16px + var(--sab)) max(16px,env(safe-area-inset-left,0px));gap:var(--s12)}
-#app .r-fb .b1,#app .r-fb .b2{width:100%;min-height:var(--h-ctl);border-radius:var(--r-ctl)}
+#app .r-fb .b1,#app .r-fb .b2,#app .r-fb .b0{width:100%;min-height:var(--h-ctl);border-radius:var(--r-ctl)}
 #app .g .r-fb .b2{box-shadow:inset 0 0 0 1.5px var(--sky-on-blue);color:var(--cream)}
 /* S8c · Нет сильных изменений (Вариант A, единая сетка 16pt и единая нижняя привязка кнопок с S8d) */
 #app .ph.g.r-calm .r-fest{align-items:flex-start;text-align:left;padding:var(--s16) var(--s16) 0;gap:0}
@@ -335,6 +335,11 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
   #app .r-sum div{padding:8px 4px;font-size:12px;text-align:center}
   #app .r-sheet{padding-left:12px;padding-right:12px}
   #app .r-gb{padding:0 12px 12px}
+  #app .r-uxs{gap:6px}
+}
+@container app (max-width:319px){
+  #app .r-h1{font-size:28px;line-height:1.08}
+  #app .r-uxs{gap:4px}
 }
 @container app (max-height:600px){
   #app .ph>.hd{min-height:48px;padding-top:max(8px,calc(var(--sat) * .5));padding-bottom:6px}
@@ -357,6 +362,8 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
   #app .r-fest .pic,#app .r-fest .r-sp{display:none}
   #app .r-emp .dg{max-height:90px}
   #app .r-bs{max-height:100%}
+  #app .ph:not(.g) .r-fb{padding-top:8px;padding-bottom:calc(8px + var(--sab));gap:4px}
+  #app .r-uxm{gap:16px;padding-top:8px}
 }
 
 /* кнопка «Экраны» в узком окне */
@@ -376,6 +383,7 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
   #app .r-st,.r-cat{white-space:normal;height:auto;min-height:28px;padding-top:4px;padding-bottom:4px;line-height:1.2}
   #app .r-sum{gap:4px}
   #app .r-sum div{padding-left:2px;padding-right:2px;overflow-wrap:anywhere;text-align:center}
+  #app .r-uxs{gap:4px}
 }
 @container app (max-height:240px){
   #app.kb .ph .free{min-height:0;height:52px}
@@ -515,4 +523,19 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 :where(#app) .r-passed-tg.open .cv{transform:rotate(180deg)}
 :where(#app) .r-hplan-st{display:flex;flex-direction:column;gap:var(--s8)}
 :where(#app) .r-hplan-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s8) var(--s16)}
+/* UX-Lite (S8u · открытая белая форма ДС v3) */
+:where(#app) .r-uxm{gap:var(--s24);padding-top:var(--s16)}
+:where(#app) .r-uxg{display:flex;flex-direction:column;gap:var(--s12)}
+:where(#app) .r-uxq{margin:0;font-size:var(--t-body);line-height:24px;font-weight:600;color:var(--ink)}
+:where(#app) .r-uxs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s8)}
+:where(#app) .r-uxb{height:var(--h-ctl);min-height:48px;min-width:44px;padding:0;border:0;border-radius:var(--r-box);background:var(--surface);color:var(--ink);font-family:inherit;font-size:var(--t-body);font-weight:500;cursor:pointer;box-shadow:0 1px 2px rgba(27,36,64,.06),0 3px 8px -4px rgba(27,36,64,.16);transition:background-color .15s ease,box-shadow .15s ease}
+:where(#app) .r-uxb.on{background:var(--lilac);color:var(--ink);font-weight:600;box-shadow:none}
+:where(#app) .r-uxb:disabled{opacity:.65;cursor:default}
+:where(#app) .r-uxa{display:flex;justify-content:space-between;gap:var(--s12);font-size:var(--t-caption);line-height:16px;color:var(--sub)}
+:where(#app) .r-uxa span{min-width:0;overflow-wrap:break-word}
+:where(#app) .r-uxa span:last-child{text-align:right}
+:where(#app) .r-uxv{margin:0;min-height:20px;font-size:var(--t-label);line-height:20px;font-weight:600;color:var(--navy)}
+:where(#app) .r-uxv.emp{color:transparent;user-select:none}
+:where(#app) .r-uxdiv{border:0;height:1px;background:rgba(27,36,64,.08);margin:0;flex:none}
+:where(#app) .ph:not(.g) .r-fb .lk{align-self:center;min-height:var(--tap);min-width:var(--tap);padding:0 var(--s16);display:inline-flex;align-items:center;justify-content:center;font-size:var(--t-label);font-weight:500;color:var(--sub);text-decoration:underline;text-decoration-color:rgba(89,97,127,.4);text-underline-offset:3px}
 /* ===== /ДС v3 ===== */
