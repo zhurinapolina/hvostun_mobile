@@ -18,7 +18,7 @@ await c.send('Page.navigate', {url: 'file://' + encodeURI(join(root, 'prototype/
 await sleep(2500);
 await c.ev('document.fonts.ready.then(()=>1)');
 
-// Загружаем все 28 JSON-примеров из api/examples/*.json в window.__API_EXAMPLES для flow.js
+// Загружаем все 30 JSON-примеров из api/examples/*.json в window.__API_EXAMPLES для flow.js
 const exDir = join(root, 'api/examples');
 const examples = {};
 for (const fn of readdirSync(exDir).filter(f => f.endsWith('.json')).sort()) {

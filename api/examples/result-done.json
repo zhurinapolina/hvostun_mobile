@@ -3,6 +3,8 @@
   "next": null,
   "plan": {
     "status": "stage_done",
+    "plan_layout_variant": "focused_2",
+    "recs_issued_count": 32,
     "week": 5,
     "not_fit_left": 1,
     "active": [],

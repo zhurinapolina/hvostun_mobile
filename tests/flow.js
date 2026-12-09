@@ -4,18 +4,21 @@
 window.__flow=async function(){
   const wait=ms=>new Promise(r=>setTimeout(r,ms)), P=window.__p, log=[];
   const EX=window.__API_EXAMPLES;
-  if(!EX||!EX['profile.json']||!EX['recommendation-new.json']||!EX['knowledge-articles.json']||!EX['dynamics-latest.json']||!EX['portrait-ready.json']||!EX['me-states.json']||!EX['ux-lite-request.json']||!EX['ux-lite-response.json']||!EX['event-tariff-selected.json']){
+  if(!EX||!EX['profile.json']||!EX['recommendation-new.json']||!EX['knowledge-articles.json']||!EX['dynamics-latest.json']||!EX['portrait-ready.json']||!EX['me-states.json']||!EX['ux-lite-request.json']||!EX['ux-lite-response.json']||!EX['event-tariff-selected.json']||!EX['recheck-intake-request.json']||!EX['plan-open-top10.json']){
     return '!! [шаг 0] Не загружены фикстуры window.__API_EXAMPLES из api/examples/*.json';
   }
   const PROF=EX['profile.json'];
   const ME_EX=EX['me-states.json'].E_план_активен_1_в_работе_1_новая;
+  const ME_TOP10=EX['me-states.json'].E_open_top10_план_активен;
   const ME_UX=EX['me-states.json'].F_повторный_замер_пройден_ожидает_ux_lite;
   const KB_EX=EX['knowledge-articles.json'].articles;
   const REC1=EX['recommendation-new.json'];
   const REC2=EX['recommendation-not-fit.json'];
   const PLAN_NEW=EX['plan-new.json'];
+  const PLAN_TOP10=EX['plan-open-top10.json'];
   const PORT_EX=EX['portrait-ready.json'];
   const DYN_EX=EX['dynamics-latest.json'];
+  const RV_EX=EX['recheck-intake-request.json'];
   const UX_REQ=EX['ux-lite-request.json'];
   const UX_RES=EX['ux-lite-response.json'];
   const TARIFF_EX=EX['event-tariff-selected.json'];
@@ -183,7 +186,18 @@ window.__flow=async function(){
     }
     ok(P.cur()==='s5r'&&/около 7 минут/.test(all()),'S5r: экран входа в повторный замер');
     await click('Начать замер',60);
-    ok(P.cur()==='aq:rv'&&/Что изменилось/.test(all()),'aq:rv: короткая сверка за месяц');
+    ok(P.cur()==='aq:rv'&&/Что изменилось/.test(all())&&$('#app .ft .b0')?.disabled&&!!$('#app fieldset[data-f="external_sources_bucket"] label.cx[data-v="2"]')&&!!$('#app fieldset[data-f="external_sources_bucket"] label.cx[data-v="3"]'),'aq:rv: сверка Д30 открыта, «Далее» неактивна до выбора 4 полей Д30, раздельные чипы 2 и 3 присутствуют');
+    const pickRv=async(f,v)=>{const l=$(`#app fieldset[data-f="${f}"] label.cx[data-v="${v}"]`);if(!l){step++;log.push(`!! [шаг ${step}] нет чипа vv_r ${f}=${v}`)}else{l.click();await wait(20)}};
+    setv($('#app #rv-w'),String(RV_EX.weight_kg).replace('.',','));
+    await pickRv('trainer',RV_EX.trainer);
+    await pickRv('external_sources_bucket',RV_EX.external_sources_bucket);
+    await pickRv('conflicting_advice',RV_EX.conflicting_advice);
+    await pickRv('started_recs_count',2);
+    await pickRv('sustained_recs_count',4);
+    ok(!!$('#app fieldset[data-f="sustained_recs_count"].r-verr')&&!!$('#app .r-fverr')&&$('#app .ft .b0')?.disabled,'aq:rv: при sustained (4) > started (2) показана синяя ошибка .r-fverr и кнопка «Далее» заблокирована');
+    await pickRv('started_recs_count',RV_EX.started_recs_count);
+    await pickRv('sustained_recs_count',RV_EX.sustained_recs_count);
+    ok(!$('#app .r-fverr')&&!$('#app .ft .b1')?.disabled,`aq:rv: все 4 поля Д30 из recheck-intake-request.json (${RV_EX.external_sources_bucket}/${RV_EX.conflicting_advice}/${RV_EX.started_recs_count}/${RV_EX.sustained_recs_count}) валидны — «Далее» активна`);
     await click('Далее',60);
     let g2=0;
     while(P.cur()!=='uxlite'&&P.cur()!=='s8d'&&P.cur()!=='s8c'&&g2++<200){
@@ -226,7 +240,40 @@ window.__flow=async function(){
     await click('Вернуться к пройденному плану',60);
     ok(P.cur()==='pl','возврат из wip к пройденному плану');
 
-    // 8. Вкладка Профиль: сверка 4 рубрик портрета с portrait-ready.json + шторка подтверждения выхода
+    // 8. A/B-ветка open_top10 (ЛГ-1) и снимок verified_completed по api/examples/plan-open-top10.json
+    P.preset(P.JUMP.findIndex(j=>j[0]==='E План Top-10')); await wait(40);
+    ok(P.cur()==='s3'&&P.st.plan.variant===PLAN_TOP10.plan_layout_variant&&all().includes(`В работе: ${ME_TOP10.plan_active_counts.in_progress}`)&&all().includes(`Новые: ${ME_TOP10.plan_active_counts.new}`),'Главная E (open_top10): счётчики активных карточек совпадают с me-states.json');
+    await click('Открыть план',60);
+    const ranks=$$('#app .r-cur .r-rank').map(e=>e.textContent.trim());
+    ok(P.cur()==='pl'&&$$('#app .r-cur').length===PLAN_TOP10.active.length&&ranks.length===10&&ranks[0]==='№ 1'&&ranks[9]==='№ 10',`S9 (open_top10): 10 активных карточек с бейджами № 1..№ 10 по plan-open-top10.json`);
+    // r1: checked/total из plan-open-top10.json (3/6 = 50%) -> helped -> verified_completed=true, без модального подтверждения и без автоподкачки (9 активных)
+    const exp1=PLAN_TOP10.active[0], exp1Pct=+(exp1.checked*100/exp1.total).toFixed(2);
+    await click($$('#app .r-cur button,#app .r-cur a')[0],60);
+    ok(await result('helped','Сработало на 50% чек-листа'),`open_top10: r1 завершена «Помогла» при ${exp1.checked}/${exp1.total} чек-листа`);
+    const s1=P.st.plan.recs[0].snap;
+    ok(P.cur()==='pl'&&!$('#app .r-bs')&&$$('#app .r-cur').length===9&&/Пройденные \(1\)/.test(all())&&s1?.checklist_checked_count===exp1.checked&&s1?.checklist_total_count===exp1.total&&s1?.checklist_progress_pct===exp1Pct&&s1?.verified_completed===true,`open_top10: возврат в план без автоподкачки (9 активных), снимок r1 verified_completed=true (${exp1Pct}%)`);
+    // r2: checked/total из plan-open-top10.json (1/5 = 20%, fast-skip) -> helped -> verified_completed=false (8 активных)
+    const exp2=PLAN_TOP10.active[1], exp2Pct=+(exp2.checked*100/exp2.total).toFixed(2);
+    await click($$('#app .r-cur button,#app .r-cur a')[0],60);
+    ok(await result('helped','Пропустили пункты'),`open_top10: r2 завершена «Помогла» при ${exp2.checked}/${exp2.total} чек-листа (fast-skip)`);
+    const s2=P.st.plan.recs[1].snap;
+    ok(P.cur()==='pl'&&$$('#app .r-cur').length===8&&s2?.checklist_checked_count===exp2.checked&&s2?.checklist_total_count===exp2.total&&s2?.checklist_progress_pct===exp2Pct&&s2?.verified_completed===false,`open_top10: fast-skip r2 (${exp2Pct}%) даёт verified_completed=false, осталось 8 активных`);
+    // r3: взять в работу, отметить 100% чек-листа -> not_fit -> verified_completed=false (not_fit всегда false)
+    await click($$('#app .r-cur button,#app .r-cur a')[0],60);
+    await click('Беру в работу',40);
+    for(const it of $$('#app label.r-it[data-k]:not(.on)')){it.click();await wait(10)}
+    ok(await result('notfit','Не подошло даже после всех шагов'),'open_top10: r3 завершена «Не подошла» при 100% чек-листа');
+    const s3=P.st.plan.recs[2].snap;
+    ok(P.cur()==='pl'&&$$('#app .r-cur').length===7&&s3?.checklist_progress_pct===100&&s3?.verified_completed===false,'open_top10: not_fit при 100% даёт verified_completed=false, осталось 7 активных');
+    // Завершаем оставшиеся r4..r9 программно и r10 через UI -> при active=[] и непустом pending (r11..r12) открывается 2-я порция (2 карточки)
+    for(let idx=3;idx<=8;idx++)P.st.plan.recs[idx].s='helped';
+    P.go('pl',{back:true,keep:true}); await wait(40);
+    await click($$('#app .r-cur button,#app .r-cur a')[0],60);
+    await click('Беру в работу',40);
+    ok(await result('helped','Последняя в первой десятке'),'open_top10: завершена последняя карточка первой десятки (r10)');
+    ok(P.cur()==='pl'&&$$('#app .r-cur').length===2&&$$('#app .r-cur .r-rank').map(e=>e.textContent.trim()).join(',')==='№ 1,№ 2','open_top10: после исчерпания первой десятки открылась следующая порция из pending (2 карточки № 1, № 2)');
+
+    // 9. Вкладка Профиль: сверка 4 рубрик портрета с portrait-ready.json + шторка подтверждения выхода
     await click($$('#app .nv a')[1],60);
     const has4Rubrics=PORT_EX.blocks.every(b=>all().includes(b.title));
     ok(P.cur()==='s4b'&&has4Rubrics,`S4b: все ${PORT_EX.blocks.length} рубрики портрета совпадают с portrait-ready.json`);

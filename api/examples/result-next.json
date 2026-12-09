@@ -15,6 +15,8 @@
   },
   "plan": {
     "status": "active",
+    "plan_layout_variant": "focused_2",
+    "recs_issued_count": 32,
     "week": 2,
     "not_fit_left": 2,
     "active": [

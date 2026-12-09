@@ -139,9 +139,9 @@ T["s5"] = s5_phones[0]
 T["s5r"] = s5_phones[1] if len(s5_phones) > 1 else s5_phones[0]
 
 nosb = lambda h: re.sub(r'\n?<i class="sb"[^>]*></i>', "", h)
-vv_phones = [nosb(clean(p)) for p in phones("V-M-S7-vvedenie")]
-T["vv"] = vv_phones[0]
-T["vv_r"] = vv_phones[-1]
+vv_raw = phones("V-M-S7-vvedenie")
+T["vv"] = nosb(clean(vv_raw[0]))
+T["vv_r"] = nosb(grown(vv_raw[-1]))
 a7 = [clean(p) for p in phones("V-M-S7")]
 T["aq_in"], T["aq_q"], T["aq_fr"] = nosb(a7[0]), a7[1], a7[5]
 for i, p in enumerate(phones("V-M-S7-perebivki"), 1):

@@ -14,7 +14,7 @@ a{display:block;padding:14px 16px;border-radius:16px;background:#fff;color:var(-
 a.main{background:var(--blue);color:#fbf6ec;font-weight:600}
 </style></head><body><main>
 <h1>Хвостун · Пилот v2</h1>
-<p>Мобильная версия (Пилот v2 · ДС v3): вход по Email OTP, онбординг поддержки, раздел «Полезное» (3 статьи, открыт сразу), профиль питомца (read-only после сохранения), анкета C-BARQ (42 вопроса), портрет по 4 рубрикам, план адаптации (2 активные 6-блочные рекомендации одновременно, 8 категорий с цветом и иллюстрацией с бэкенда), повторный замер через месяц (опрос UX-Lite S8u → итоги 0–4 до 3 доменов → тарифы 1 490 / 2 990 / 6 990 ₽ → «Сервис в разработке») и ИИ-чат.</p>
+<p>Мобильная версия (Пилот v2 · OpenAPI v2.3.0 · ДС v3): вход по Email OTP, онбординг поддержки, раздел «Полезное» (3 статьи, открыт сразу), профиль питомца (read-only после сохранения), анкета C-BARQ (42 вопроса), портрет по 4 рубрикам, план адаптации (режимы <code>focused_2</code> 1–2 слота и A/B <code>open_top10</code> до 10 карточек с бейджами <code>№ 1..№ 10</code>, 8 категорий с цветом и иллюстрацией с бэкенда), повторный замер через месяц (сверка Д30 <code>vv_r</code> с 4 полями → опрос UX-Lite S8u → итоги 0–4 до 3 доменов → тарифы 1 490 / 2 990 / 6 990 ₽ → «Сервис в разработке») и ИИ-чат.</p>
 
 <h2>Прототип</h2><ul>
 <li><a class="main" href="prototype/index.html">Кликабельный адаптивный прототип полного пути (Пилот v2)</a></li>
@@ -23,9 +23,9 @@ a.main{background:var(--blue);color:#fbf6ec;font-weight:600}
 </ul>
 
 <h2>Для бэкенд-разработчика</h2><ul>
-<li><a class="main" href="api/openapi.yaml">Контракт API — OpenAPI 3.0.3 (v2.2.0)</a></li>
-<li><a href="docs/backend-system-analysis.md">Системный анализ бэкенда (БД, C-BARQ, UX-Lite, стейт-машины, тесты, открытые вопросы)</a></li>
-<li><a href="api/examples/">28 проверенных примеров JSON-ответов сервера по всем состояниям</a></li>
+<li><a class="main" href="api/openapi.yaml">Контракт API — OpenAPI 3.0.3 (v2.3.0)</a></li>
+<li><a href="docs/backend-system-analysis.md">Системный анализ бэкенда (БД, рандомизация ЛГ-1, verified_completed, pilot_research_export, C-BARQ, UX-Lite, 15 тестов)</a></li>
+<li><a href="api/examples/">30 проверенных примеров JSON-ответов и запросов сервера по всем состояниям</a></li>
 <li><a href="mockups/categories-preview.html">Справочник 8 категорий (HEX-цвета + SVG-иллюстрации cat-*.svg)</a></li>
 </ul>
 
@@ -47,12 +47,12 @@ a.main{background:var(--blue);color:#fbf6ec;font-weight:600}
 <li><a href="mockups/V-M-S4-pustye.dc.html">S4 · Валидация формы профиля</a></li>
 <li><a href="mockups/V-M-S4b-portret.dc.html">S4b · Вкладка «Профиль»: параметры, итоги, портрет (4 рубрики) и аккаунт</a></li>
 <li><a href="mockups/V-M-S5-S9.dc.html">S5 / S5r · Вход в первичную и повторную анкету</a></li>
-<li><a href="mockups/V-M-S7-vvedenie.dc.html">S7 · Раздел 1 «Введение» и короткая сверка за месяц</a></li>
+<li><a href="mockups/V-M-S7-vvedenie.dc.html">S7 · Раздел 1 «Введение» и короткая сверка Д30 за месяц (vv_r: +4 поля ЛГ-2 / ЛГ-1)</a></li>
 <li><a href="mockups/V-M-S7.dc.html">S7 · Анкета C-BARQ: разделы 2–8 (42 вопроса)</a></li>
 <li><a href="mockups/V-M-S7-perebivki.dc.html">S7 · 8 поддерживающих перебивок</a></li>
 <li><a href="mockups/V-M-S8.dc.html">S8 · Портрет собирается, готов, ошибка</a></li>
 <li><a href="mockups/V-M-S8-dinamika.dc.html">S8u / S8d / S8c / pay / wip · Опрос UX-Lite, итоги месяца (0–4, до 3 доменов), тарифы (6 990 ₽ за 90 дней) и заглушка</a></li>
-<li><a href="mockups/V-M-S9-plan.dc.html">S9 · План адаптации (2 активные рекомендации, свёрнутые пройденные, лимит 2/мес)</a></li>
+<li><a href="mockups/V-M-S9-plan.dc.html">S9 · План адаптации (focused_2 и 9.9 A/B open_top10 с бейджами № 1..10, лимит 2/мес)</a></li>
 <li><a href="mockups/V-M-S12-1.dc.html">S12 · Карточка рекомендации: 6-блочная структура, плоский чек-лист, иконка чата</a></li>
 <li><a href="mockups/V-M-S12-2.dc.html">S12 · Карточка рекомендации: состояния панели действий и блок сроков</a></li>
 <li><a href="mockups/V-M-S12-3-5.dc.html">S12 · Рекомендации 3–5: проверка 6-блочного шаблона</a></li>

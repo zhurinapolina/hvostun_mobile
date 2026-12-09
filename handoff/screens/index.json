@@ -160,6 +160,14 @@
   "route": "s3"
  },
  {
+  "id": "home-e-open-top10",
+  "title": "S3 · Главная E: единая плашка плана A/B open_top10 (2 в работе · 8 новых)",
+  "group": "Главная",
+  "size": "390 × 844",
+  "file": "screens/home-e-open-top10.html",
+  "route": "s3"
+ },
+ {
   "id": "home-e-recheck",
   "title": "S3 · Главная E-месяц: подошёл срок повторного замера",
   "group": "Главная",
@@ -489,10 +497,26 @@
  },
  {
   "id": "s7-recheck-intake",
-  "title": "S7r · Повторный замер: короткая сверка за месяц",
+  "title": "S7r · Повторный замер: короткая сверка Д30 (не заполнены 4 поля Д30, «Далее» неактивна)",
   "group": "Портрет, итоги и продление",
   "size": "390 × 844",
   "file": "screens/s7-recheck-intake.html",
+  "route": "aq:rv"
+ },
+ {
+  "id": "s7-recheck-intake-filled",
+  "title": "S7r · Повторный замер: сверка Д30 заполнена («Далее» активна)",
+  "group": "Портрет, итоги и продление",
+  "size": "390 × 844",
+  "file": "screens/s7-recheck-intake-filled.html",
+  "route": "aq:rv"
+ },
+ {
+  "id": "s7-recheck-intake-error",
+  "title": "S7r · Повторный замер: ошибка sustained > started (ДС v3 без красного)",
+  "group": "Портрет, итоги и продление",
+  "size": "390 × 844",
+  "file": "screens/s7-recheck-intake-error.html",
   "route": "aq:rv"
  },
  {
@@ -621,6 +645,14 @@
   "group": "План",
   "size": "390 × 844",
   "file": "screens/s9-plan-done-returned.html",
+  "route": "pl"
+ },
+ {
+  "id": "s9-plan-open-top10",
+  "title": "S9 · План A/B open_top10 (10 карточек с бейджами № 1..№ 10)",
+  "group": "План",
+  "size": "390 × 844",
+  "file": "screens/s9-plan-open-top10.html",
   "route": "pl"
  },
  {
@@ -1152,6 +1184,22 @@
   "route": "pay"
  },
  {
+  "id": "s7-recheck-intake-filled--320x568",
+  "title": "S7r · Повторный замер: сверка Д30 заполнена («Далее» активна) · маленький телефон 320 × 568",
+  "group": "Портрет, итоги и продление",
+  "size": "маленький телефон 320 × 568",
+  "file": "screens/s7-recheck-intake-filled--320x568.html",
+  "route": "aq:rv"
+ },
+ {
+  "id": "s7-recheck-intake-filled--667x375",
+  "title": "S7r · Повторный замер: сверка Д30 заполнена («Далее» активна) · горизонтально 667 × 375",
+  "group": "Портрет, итоги и продление",
+  "size": "горизонтально 667 × 375",
+  "file": "screens/s7-recheck-intake-filled--667x375.html",
+  "route": "aq:rv"
+ },
+ {
   "id": "s9-plan-mid--320x568",
   "title": "S9 · План: середина этапа, «Пройденные (2)» раскрыты · маленький телефон 320 × 568",
   "group": "План",
@@ -1165,6 +1213,22 @@
   "group": "План",
   "size": "горизонтально 667 × 375",
   "file": "screens/s9-plan-mid--667x375.html",
+  "route": "pl"
+ },
+ {
+  "id": "s9-plan-open-top10--320x568",
+  "title": "S9 · План A/B open_top10 (10 карточек с бейджами № 1..№ 10) · маленький телефон 320 × 568",
+  "group": "План",
+  "size": "маленький телефон 320 × 568",
+  "file": "screens/s9-plan-open-top10--320x568.html",
+  "route": "pl"
+ },
+ {
+  "id": "s9-plan-open-top10--667x375",
+  "title": "S9 · План A/B open_top10 (10 карточек с бейджами № 1..№ 10) · горизонтально 667 × 375",
+  "group": "План",
+  "size": "горизонтально 667 × 375",
+  "file": "screens/s9-plan-open-top10--667x375.html",
   "route": "pl"
  },
  {

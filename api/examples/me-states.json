@@ -7,6 +7,7 @@
     "survey_position": null,
     "portrait_status": "none",
     "plan_status": "none",
+    "plan_layout_variant": null,
     "plan_active_counts": null,
     "recheck_status": "none",
     "recheck_due_at": null,
@@ -23,6 +24,7 @@
     "survey_position": null,
     "portrait_status": "none",
     "plan_status": "none",
+    "plan_layout_variant": null,
     "plan_active_counts": null,
     "recheck_status": "none",
     "recheck_due_at": null,
@@ -39,6 +41,7 @@
     "survey_position": null,
     "portrait_status": "none",
     "plan_status": "none",
+    "plan_layout_variant": null,
     "plan_active_counts": null,
     "recheck_status": "none",
     "recheck_due_at": null,
@@ -55,6 +58,7 @@
     "survey_position": "q:12",
     "portrait_status": "none",
     "plan_status": "none",
+    "plan_layout_variant": null,
     "plan_active_counts": null,
     "recheck_status": "none",
     "recheck_due_at": null,
@@ -71,6 +75,7 @@
     "survey_position": null,
     "portrait_status": "building",
     "plan_status": "none",
+    "plan_layout_variant": null,
     "plan_active_counts": null,
     "recheck_status": "none",
     "recheck_due_at": "2026-12-14T10:00:00Z",
@@ -87,6 +92,7 @@
     "survey_position": null,
     "portrait_status": "failed",
     "plan_status": "none",
+    "plan_layout_variant": null,
     "plan_active_counts": null,
     "recheck_status": "none",
     "recheck_due_at": "2026-12-14T10:00:00Z",
@@ -103,6 +109,7 @@
     "survey_position": null,
     "portrait_status": "ready",
     "plan_status": "preparing",
+    "plan_layout_variant": "focused_2",
     "plan_active_counts": {
       "in_progress": 0,
       "new": 0
@@ -122,6 +129,7 @@
     "survey_position": null,
     "portrait_status": "ready",
     "plan_status": "active",
+    "plan_layout_variant": "focused_2",
     "plan_active_counts": {
       "in_progress": 1,
       "new": 1
@@ -141,9 +149,30 @@
     "survey_position": null,
     "portrait_status": "ready",
     "plan_status": "active",
+    "plan_layout_variant": "focused_2",
     "plan_active_counts": {
       "in_progress": 2,
       "new": 0
+    },
+    "recheck_status": "none",
+    "recheck_due_at": "2026-12-14T10:00:00Z",
+    "ux_lite_status": "none",
+    "dog_name": "Джесси",
+    "dog_name_genitive": "Джесси",
+    "dog_sex": "female"
+  },
+  "E_open_top10_план_активен": {
+    "email": "anna@mail.ru",
+    "onboarding_completed": true,
+    "profile_status": "done",
+    "survey_status": "done",
+    "survey_position": null,
+    "portrait_status": "ready",
+    "plan_status": "active",
+    "plan_layout_variant": "open_top10",
+    "plan_active_counts": {
+      "in_progress": 2,
+      "new": 8
     },
     "recheck_status": "none",
     "recheck_due_at": "2026-12-14T10:00:00Z",
@@ -160,6 +189,7 @@
     "survey_position": null,
     "portrait_status": "ready",
     "plan_status": "active",
+    "plan_layout_variant": "focused_2",
     "plan_active_counts": {
       "in_progress": 1,
       "new": 1
@@ -179,6 +209,7 @@
     "survey_position": null,
     "portrait_status": "ready",
     "plan_status": "stage_done",
+    "plan_layout_variant": "focused_2",
     "plan_active_counts": {
       "in_progress": 0,
       "new": 0
@@ -198,6 +229,7 @@
     "survey_position": null,
     "portrait_status": "ready",
     "plan_status": "stage_done",
+    "plan_layout_variant": "focused_2",
     "plan_active_counts": {
       "in_progress": 0,
       "new": 0

@@ -7,14 +7,18 @@ const app=document.getElementById('app'), frame=document.getElementById('frame')
 const V=window.__PLAN, RC=V.recs, CATS=V.cats, KB=V.kb, DOM=V.dom;
 
 const LS_KEY='hvostun_pilot_v2_state';
+const _urlVar=(new URLSearchParams(location.search).get('variant')||'').trim();
+const INIT_VARIANT=(_urlVar==='open_top10'||_urlVar==='focused_2')?_urlVar:null;
+const normTrainer=v=>v==='да, регулярно'?'regular':v==='разово'?'once':v==='нет'?'no':v;
 const blank=()=>({
   email:'', loggedIn:false, onbDone:false,
   profile:'none', survey:'none', recheck:'none',
   draft:{}, pos:'aq:vv', ans:{}, vv:{}, free:{},
-  rv:{w:'25,5',neutered:'да',trainer:'нет',note:''}, rans:{}, rfree:{},
+  rv:{w:'25,5',neutered:'да',trainer:'no',external_sources_bucket:null,conflicting_advice:null,started_recs_count:null,sustained_recs_count:null,note:''}, rans:{}, rfree:{},
   chat:[], greeted:false, chatPrefill:'', chatBack:false,
   kbCat:'all', kbQ:'', kbId:'kb-3-3-3',
-  plan:newPlan(), planFlt:'all', passedOpen:false, homeSlot:0, recI:null, recFrom:'plan',
+  planVariant:INIT_VARIANT||'focused_2',
+  plan:newPlan(INIT_VARIANT||'focused_2'), planFlt:'all', passedOpen:false, homeSlot:0, recI:null, recFrom:'plan',
   recheckKind:'s8d', recheckRows:null,
   uxLiteStatus:'none', uxLite:{q1:null,q2:null}, uxLiteEntry:'post_recheck', events:[]
 });
@@ -25,11 +29,20 @@ function loadSt(){
   try{
     const raw=localStorage.getItem(LS_KEY); if(!raw)return null;
     const d=JSON.parse(raw); if(!d||typeof d!=='object')return null;
-    const s=Object.assign(blank(),d);
+    const b=blank();
+    const s=Object.assign(b,d);
+    s.rv=Object.assign(b.rv,d.rv||{});
+    s.rv.trainer=normTrainer(s.rv.trainer);
     if(!s.uxLite||typeof s.uxLite!=='object')s.uxLite={q1:null,q2:null};
     if(!Array.isArray(s.events))s.events=[];
-    if(!s.plan||!Array.isArray(s.plan.recs)||s.plan.recs.length!==RC.length)s.plan=newPlan();
-    else s.plan.recs.forEach(r=>{if(r&&r.ck)Object.keys(r.ck).forEach(k=>{if(k.includes('.'))delete r.ck[k]})});
+    const pv=INIT_VARIANT||(s.planVariant==='open_top10'?'open_top10':'focused_2');
+    s.planVariant=pv;
+    if(!s.plan||!Array.isArray(s.plan.recs)||s.plan.recs.length!==RC.length)s.plan=newPlan(pv);
+    else {
+      s.plan.variant=INIT_VARIANT||(s.plan.variant==='open_top10'?'open_top10':'focused_2');
+      if(typeof s.plan.recsIssued!=='number')s.plan.recsIssued=RC.length;
+      s.plan.recs.forEach(r=>{if(r&&r.ck)Object.keys(r.ck).forEach(k=>{if(k.includes('.'))delete r.ck[k]})});
+    }
     return s;
   }catch(e){return null}
 }
@@ -210,7 +223,7 @@ function s2c(o={}){
       st.loggedIn=true;
       const returning=/^old@/i.test(st.email||'')||st.profile!=='none'||st.onbDone;
       if(/^old@/i.test(st.email||'')&&st.profile==='none'){
-        st={...st,loggedIn:true,profile:'done',survey:'done',onbDone:true,draft:{...SAMPLE},vv:{...SAMPLE_VV},plan:mkPlan('work')};
+        st={...st,loggedIn:true,profile:'done',survey:'done',onbDone:true,draft:{...SAMPLE},vv:{...SAMPLE_VV},plan:mkPlan(st.planVariant==='open_top10'?'top10':'work',st.planVariant)};
       }
       saveSt();
       stack=[];
@@ -326,27 +339,61 @@ function s5r(){
   });
 }
 
-/* СЕРВЕР: PUT /survey/recheck/intake {weight_kg, neutered, trainer, note} */
+/* СЕРВЕР: PUT /survey/recheck/intake {weight_kg, neutered, trainer, external_sources_bucket, conflicting_advice, started_recs_count, sustained_recs_count, note} */
 function rvForm(){
   const p=mount('vv_r');
   const vst=$('.vst',p); if(vst)vst.textContent='Повторный замер · сверка';
   const f=$('form.mn',p); f.addEventListener('submit',e=>e.preventDefault());
   const w=$('#rv-w',f), n=$('#rv-n',f), nx=$('.ft .b1,.ft .b0',p);
+  st.rv.trainer=normTrainer(st.rv.trainer);
   w.value=st.rv.w||st.vv.t1||'25';
   n.value=st.rv.note||'';
+  const numKeys=new Set(['started_recs_count','sustained_recs_count']);
+  const sustainedFs=$('fieldset[data-f="sustained_recs_count"]',f);
   const validW=()=>parseFloat((w.value||'').replace(',','.'))>0;
-  const syncRv=()=>{if(!nx)return;const ok=validW();nx.className=ok?'b1':'b0';nx.disabled=!ok};
+  const orderBad=()=>Number.isInteger(st.rv.started_recs_count)&&Number.isInteger(st.rv.sustained_recs_count)&&st.rv.sustained_recs_count>st.rv.started_recs_count;
+  const allFilled=()=>{
+    const r=st.rv;
+    return validW()
+      &&(r.neutered==='да'||r.neutered==='нет')
+      &&['no','once','regular'].includes(r.trainer)
+      &&['none','1','2','3','4_6','7_plus'].includes(r.external_sources_bucket)
+      &&['often','sometimes','no','single_or_none'].includes(r.conflicting_advice)
+      &&Number.isInteger(r.started_recs_count)&&r.started_recs_count>=0&&r.started_recs_count<=10
+      &&Number.isInteger(r.sustained_recs_count)&&r.sustained_recs_count>=0&&r.sustained_recs_count<=10
+      &&!orderBad();
+  };
+  const syncOrderErr=()=>{
+    if(!sustainedFs)return;
+    const bad=orderBad();
+    sustainedFs.classList.toggle('r-verr',bad);
+    let er=$('.r-fverr',sustainedFs);
+    if(bad&&!er){
+      sustainedFs.insertAdjacentHTML('beforeend',`<p class="r-fverr" role="alert">${ICON.warn}<span>Не может превышать число начатых рекомендаций</span></p>`);
+    }else if(!bad&&er){
+      er.remove();
+    }
+  };
+  const syncRv=()=>{
+    syncOrderErr();
+    if(!nx)return;
+    const ok=allFilled();
+    nx.className=ok?'b1':'b0';
+    nx.disabled=!ok;
+    nx.setAttribute('aria-disabled',String(!ok));
+  };
   w.addEventListener('input',()=>{
     let v=w.value.replace(/\./g,',').replace(/[^\d,]/g,'').replace(/^,+/,'');
     const i=v.indexOf(','); if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/,/g,'').slice(0,1);
-    w.value=v; st.rv.w=v; syncRv();
+    w.value=v; st.rv.w=v; saveSt(); syncRv();
   });
-  n.addEventListener('input',()=>st.rv.note=n.value);
-  const fsets=$$('fieldset',f);
-  [['neutered',fsets[0]],['trainer',fsets[1]]].forEach(([key,fs])=>{
-    if(!fs)return;
+  n.addEventListener('input',()=>{st.rv.note=n.value;saveSt()});
+  $$('fieldset[data-f]',f).forEach(fs=>{
+    const key=fs.dataset.f;
     const paintC=()=>$$('label.cx',fs).forEach(lb=>{
-      const on=lb.textContent.trim()===st.rv[key];
+      const raw=lb.dataset.v!=null?lb.dataset.v:lb.textContent.trim();
+      const val=numKeys.has(key)?+raw:raw;
+      const on=st.rv[key]===val;
       lb.classList.toggle('on',on);
       const inp=lb.querySelector('input'); if(inp)inp.checked=on;
       const s=lb.querySelector('svg');
@@ -354,12 +401,18 @@ function rvForm(){
       if(!on&&s)s.remove();
     });
     paintC();
-    fs.addEventListener('click',e=>{const lb=e.target.closest('label.cx');if(!lb)return;e.preventDefault();st.rv[key]=lb.textContent.trim();paintC()});
+    fs.addEventListener('click',e=>{
+      const lb=e.target.closest('label.cx'); if(!lb)return;
+      e.preventDefault();
+      const raw=lb.dataset.v!=null?lb.dataset.v:lb.textContent.trim();
+      st.rv[key]=numKeys.has(key)?+raw:raw;
+      paintC(); saveSt(); syncRv();
+    });
   });
   $('.ft .b2',p)?.removeAttribute('data-r');
   $('.ft .b2',p)?.addEventListener('click',e=>{e.preventDefault();go('s5r',{back:true})});
   syncRv();
-  nx?.addEventListener('click',()=>{if(validW())go('aq:in:2')});
+  nx?.addEventListener('click',()=>{if(allFilled())go('aq:in:2')});
   sbar(p);
 }
 
@@ -746,12 +799,29 @@ const RES=['helped','partial','notfit'];
 const RSUB={helped:'стало заметно лучше',partial:'что-то изменилось, но трудность осталась',notfit:'нам это не подходит или не получилось применить'};
 const LIMIT='В этом месяце вы уже отложили две рекомендации — это максимум на этап';
 
-const maxQueueIdx=()=>st.plan.stage2?RC.length-1:Math.min(4,RC.length-1);
-function newPlan(){return {recs:RC.map(()=>({s:'none',ck:{},cm:'',ret:false})),cur:-1,used:0,done:false,ready:false,preparing:false,stage2:false,results:0}}
-function fillActiveSlots(P){
-  const maxI=P.stage2?RC.length-1:Math.min(4,RC.length-1);
+const maxQueueIdx=(P=st.plan)=>P.variant==='open_top10'||P.stage2?RC.length-1:Math.min(4,RC.length-1);
+function newPlan(variant){
+  const v=(variant==='open_top10'||variant==='focused_2')?variant:(INIT_VARIANT||'focused_2');
+  return {variant:v,recsIssued:RC.length,recs:RC.map(()=>({s:'none',ck:{},cm:'',ret:false,snap:null})),cur:-1,used:0,done:false,ready:false,preparing:false,stage2:false,results:0};
+}
+function fillActiveSlots(P,fromResult){
+  const maxI=maxQueueIdx(P);
+  const actCount=()=>P.recs.filter(x=>x.s==='new'||x.s==='work').length;
+  if(P.variant==='open_top10'){
+    if(fromResult&&actCount()>0)return -1;
+    let opened=0, firstOpened=-1;
+    while(actCount()<10){
+      const next=P.recs.findIndex((x,idx)=>idx<=maxI&&x.s==='none');
+      if(next<0)break;
+      P.recs[next].s='new';
+      if(firstOpened<0)firstOpened=next;
+      P.cur=next;
+      opened++;
+    }
+    return opened>0?(fromResult?-2:firstOpened):-1;
+  }
   let opened=-1;
-  while(P.recs.filter(x=>x.s==='new'||x.s==='work').length<2){
+  while(actCount()<2){
     const next=P.recs.findIndex((x,idx)=>idx<=maxI&&x.s==='none');
     if(next<0)break;
     P.recs[next].s='new';
@@ -760,14 +830,22 @@ function fillActiveSlots(P){
   }
   return opened;
 }
-function mkPlan(code){
-  const P=newPlan();
+function mkPlan(code,variant){
+  const isTop10=code==='top10'||code==='top10_fresh'||variant==='open_top10';
+  const P=newPlan(isTop10?'open_top10':'focused_2');
   const set=(i,s,n)=>{
     P.recs[i].s=s;
     let left=n||0;
     RC[i].cl.forEach(([id])=>{if(left>0){P.recs[i].ck[id]=1;left--}});
   };
-  P.ready=true; P.cur=0; set(0,'new'); set(1,'new');
+  P.ready=true;
+  if(code==='top10'||code==='top10_fresh'){
+    P.cur=0;
+    for(let i=0;i<Math.min(10,RC.length);i++)set(i,'new');
+    if(code==='top10'){set(0,'work',3);set(1,'work',1)}
+    return P;
+  }
+  P.cur=0; set(0,'new'); set(1,'new');
   if(code==='prep'){P.preparing=true;P.cur=-1;P.recs[0].s='none';P.recs[1].s='none';return P}
   if(code==='work'){set(0,'work',4);set(1,'new')}
   if(code==='work2'){set(0,'work',4);set(1,'work',2)}
@@ -792,9 +870,10 @@ const doneOf=i=>RC[i].cl.filter(([id])=>st.plan.recs[i].ck[id]).length;
 const progress=(n,m)=>`<div class="r-pr"><b>Отмечено ${n} из ${m}</b><div class="r-bar" role="progressbar" aria-valuenow="${n}" aria-valuemin="0" aria-valuemax="${m}"><i style="width:${m?(n/m*100).toFixed(1):0}%"></i></div></div>`;
 const retIdx=()=>st.plan.recs.findIndex(x=>x.ret&&x.s==='work');
 const activeIdxs=()=>{
+  const lim=st.plan.variant==='open_top10'?10:2;
   const list=[];
   const r=retIdx(); if(r>=0)list.push(r);
-  st.plan.recs.forEach((x,i)=>{if(i!==r&&(x.s==='new'||x.s==='work')&&list.length<2)list.push(i)});
+  st.plan.recs.forEach((x,i)=>{if(i!==r&&(x.s==='new'||x.s==='work')&&list.length<lim)list.push(i)});
   return list;
 };
 const activeIdx=()=>{const a=activeIdxs();return a.length?a[0]:st.plan.cur};
@@ -993,7 +1072,8 @@ function paintHome(k,p){
   }
   if(k==='d2'){
     const c=$('.r-cur',p);
-    if(c)c.outerHTML=`<article class="r-cur" style="--c:#cfe8f8"><span class="now">Портрет готов</span><h2 class="t" style="max-width:none">Готовим рекомендации</h2><p class="r-sb" style="max-width:none">Подбираем первые две рекомендации по вашим ответам</p><a class="b2" data-r="profile">Посмотреть портрет</a></article>`;
+    const subTxt=st.plan.variant==='open_top10'?'Подбираем стартовые рекомендации по вашим ответам':'Подбираем первые две рекомендации по вашим ответам';
+    if(c)c.outerHTML=`<article class="r-cur" style="--c:#cfe8f8"><span class="now">Портрет готов</span><h2 class="t" style="max-width:none">Готовим рекомендации</h2><p class="r-sb" style="max-width:none">${subTxt}</p><a class="b2" data-r="profile">Посмотреть портрет</a></article>`;
   }
   if(k==='e'){const c=$('.r-cur',p);if(c)c.outerHTML=homePlanCard(false)}
   if(k==='em'){
@@ -1020,12 +1100,15 @@ function paintHome(k,p){
   p.querySelector('[data-a="go-recheck"]')?.addEventListener('click',e=>{e.preventDefault();go(st.recheck==='started'?(st.pos||'aq:rv'):'s14')});
 }
 
-/* ===== S9 — План адаптации (пошаговая выдача: до 2 активных рекомендаций) ===== */
+/* ===== S9 — План адаптации (focused_2: до 2 слотов; open_top10: до 10 слотов с бейджем № 1..10) ===== */
 /* СЕРВЕР: GET /plan */
-function curCard(i,anim){
+function curCard(i,anim,rank){
   const r=RC[i], R=st.plan.recs[i];
   const hint=R.s==='new'&&st.plan.used>=2?`<div class="r-hint" style="background:rgba(255,255,255,.78)"><span>${LIMIT}</span></div>`:'';
-  return `<article class="r-cur r-cur-sm${anim?' r-anim':''}" style="--c:${recCol(r)}"><div class="pic"><img class="dg" src="${recIll(r)}" alt=""></div><h2 class="t">${r.t}</h2><div class="r-row">${chip(R.s)}</div>${progress(doneOf(i),totalOf(i))}${hint}<a class="b1" data-rec="${i}">${R.s==='new'?'Посмотреть':'Открыть'}</a></article>`;
+  const head=rank
+    ?`<div class="r-row"><span class="r-rank">№ ${rank}</span>${chip(R.s)}</div><h2 class="t">${r.t}</h2>`
+    :`<h2 class="t">${r.t}</h2><div class="r-row">${chip(R.s)}</div>`;
+  return `<article class="r-cur r-cur-sm${anim?' r-anim':''}" style="--c:${recCol(r)}"><div class="pic"><img class="dg" src="${recIll(r)}" alt=""></div>${head}${progress(doneOf(i),totalOf(i))}${hint}<a class="b1" data-rec="${i}">${R.s==='new'?'Посмотреть':'Открыть'}</a></article>`;
 }
 function passedCard(i,can){
   const r=RC[i], s=st.plan.recs[i].s, sub=s==='notfit'&&can?'<span class="r-sub">Можно вернуться</span>':'';
@@ -1043,7 +1126,8 @@ function plan(o){
   let body='';
   if(st.recheck==='due'||st.recheck==='started')body+=recheckBannerHTML();
   if(P.preparing)body+=`<article class="r-cur" style="--c:#cfe8f8"><span class="now">Готовим план</span><h2 class="t" style="max-width:none">Подбираем первые рекомендации</h2><p class="why">Сервер ранжирует очередь рекомендаций по профилю и анкете вашей собаки.</p></article>`;
-  if(acts.length)body+=`<div class="r-cur-stack">${acts.map((i,idx)=>curCard(i,o&&o.anim&&idx===acts.length-1)).join('')}</div>`;
+  const isTop10=P.variant==='open_top10';
+  if(acts.length)body+=`<div class="r-cur-stack">${acts.map((i,idx)=>curCard(i,o&&o.anim&&idx===acts.length-1,isTop10?idx+1:0)).join('')}</div>`;
   if(P.done&&!acts.length)body+=finalCard();
   const allPassed=P.recs.map((x,i)=>i).filter(i=>!acts.includes(i)&&RES.includes(P.recs[i].s));
   const hasNotfit=allPassed.some(i=>P.recs[i].s==='notfit');
@@ -1205,13 +1289,17 @@ function resSheet(i,pre,only){
 
 /* СЕРВЕР: POST /recommendations/{id}/result {status, comment} */
 function applyResult(i,sel,cm){
-  const P=st.plan, R=P.recs[i], edit=RES.includes(R.s), wasRet=R.ret;
+  const P=st.plan, R=P.recs[i], edit=RES.includes(R.s);
   if(sel==='notfit'&&R.s!=='notfit')P.used++;
   R.s=sel; R.cm=cm; R.ret=false;
+  const total=totalOf(i), checked=doneOf(i);
+  const pct=total===0?null:+((checked*100/total).toFixed(2));
+  R.snap={checklist_checked_count:checked,checklist_total_count:total,checklist_progress_pct:pct,verified_completed:(sel==='helped'||sel==='partial')&&(total===0||pct>=50)};
   if(edit){saveSt();closeSheet();const top=$('.r-scr')?$('.r-scr').scrollTop:0;rec({i,top});return}
   P.results++;
-  const nxt=fillActiveSlots(P);
+  const nxt=fillActiveSlots(P,true);
   if(nxt>=0){saveSt();confirmSheet('next',nxt,sel==='notfit',!!cm);return}
+  if(nxt===-2){saveSt();closeSheet();go('plan',{anim:true});toast('Открыли следующую порцию рекомендаций');return}
   if(activeIdxs().length>0){saveSt();closeSheet();go('plan',{anim:true});toast('Результат сохранён');return}
   P.done=true; if(st.recheck==='none')st.recheck='due';
   saveSt(); closeSheet(); go('s14');
@@ -1355,6 +1443,7 @@ const JUMP=[
   ['E Шаг в работе','s3',{...PV,plan:'work'}],
   ['E Две в работе','s3',{...PV,plan:'work2'}],
   ['E Середина плана','s3',{...PV,plan:'mid'}],
+  ['E План Top-10','s3',{...PV,plan:'top10',planVariant:'open_top10'}],
   ['E + Повторный замер','s3',{...PV,plan:'work',recheck:'due'}],
   ['F Месяц завершён','s3',{...PV,plan:'done'}],
   ['F + UX-Lite (pending)','s3',{...PV,plan:'done',recheck:'done',uxLiteStatus:'pending'}],
@@ -1366,11 +1455,13 @@ const JUMP=[
   ['Вопрос C-BARQ','aq:q:1',PS],
   ['Повторный замер','s5r',{...PV,plan:'work',recheck:'due'}],
   ['Сверка за месяц','aq:rv',{...PV,plan:'work',recheck:'started'}],
+  ['Сверка Д30 заполнена','aq:rv',{...PV,plan:'work',recheck:'started',rv:{w:'25,5',neutered:'да',trainer:'no',external_sources_bucket:'2',conflicting_advice:'sometimes',started_recs_count:4,sustained_recs_count:2,note:''}}],
   ['Результат: есть изменения','s8d',{...PV,plan:'stage2',recheck:'done'}],
   ['Результат: без изменений','s8c',{...PV,plan:'stage2',recheck:'done'}],
   ['S8u UX-Lite','uxlite',{...PV,plan:'stage2',recheck:'done',uxLiteStatus:'pending'}],
   ['S8 Портрет готов','s8',{...PV,plan:'new'}],
   ['План (2 активные)','pl',{...PV,plan:'mid'}],
+  ['План Top-10 (A/B)','pl',{...PV,plan:'top10',planVariant:'open_top10'}],
   ['План лимит 2/мес','pl',{...PV,plan:'limit'}],
   ['Рекомендация S12','rec',{...PV,plan:'work'}],
   ['Полезное','kb',PD],
@@ -1388,32 +1479,65 @@ const SAMPLE_VV={t0:'3',f0:'нет',f1:'да',f2:'~ 1 год',f3:'метис',t1
 function preset(i){
   const[,r,o]=JUMP[i];
   const keep=st.chat;
-  const{from,plan:pc,err,exp,rate,...oo}=o;
-  st=Object.assign(blank(),oo);
+  const{from,plan:pc,rv:rvO,err,exp,rate,...oo}=o;
+  const b=blank();
+  st=Object.assign(b,oo);
+  if(rvO)st.rv=Object.assign(b.rv,rvO);
   st.chat=r==='chat'?keep:[];
   st.greeted=false;
   if(o.profile==='done')st.draft={...SAMPLE,...(from?{from}:{})};
   else if(o.profile==='partial')st.draft={name:'Джесси'};
   if(o.survey==='done')st.vv={...SAMPLE_VV};
-  if(pc)st.plan=mkPlan(pc);
+  if(pc)st.plan=mkPlan(pc,oo.planVariant);
+  st.planVariant=st.plan.variant;
   st.recI=null; stack=[]; cur='';
   go(r,{back:true,err,exp,rate,keep:true,preset:true});
+}
+function setPlanVariant(v){
+  const nv=v==='open_top10'?'open_top10':'focused_2';
+  st.planVariant=nv;
+  st.plan.variant=nv;
+  if(st.plan.ready&&!st.plan.preparing&&!st.plan.done){
+    if(nv==='open_top10'){
+      const maxI=maxQueueIdx(st.plan);
+      while(st.plan.recs.filter(x=>x.s==='new'||x.s==='work').length<10){
+        const next=st.plan.recs.findIndex((x,idx)=>idx<=maxI&&x.s==='none');
+        if(next<0)break;
+        st.plan.recs[next].s='new';
+      }
+    }else{
+      let kept=0;
+      const r=retIdx();
+      st.plan.recs.forEach((x,i)=>{
+        if(x.s==='work'||x.s==='new'){
+          if(i===r||kept<2){kept++}
+          else if(x.s==='new'){x.s='none'}
+        }
+      });
+    }
+  }
+  saveSt();
+  if(['pl','s3','rec'].includes(cur))go(cur,{back:true,keep:true});
+  else paintPanel();
 }
 function paintPanel(){
   const p=document.getElementById('panel'); if(!p)return;
   p.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===dev));
+  p.querySelectorAll('[data-pv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pv===(st.plan&&st.plan.variant||'focused_2')));
   p.querySelector('#t-kb').setAttribute('aria-pressed',kbs);
   p.querySelector('#t-safe').setAttribute('aria-pressed',safe);
 }
-document.getElementById('panel').innerHTML=`<h1>Хвостун</h1><p>Кликабельный прототип Пилот v2: OTP по почте, онбординг поддержки, 2 активные 6-блочные рекомендации с 8 категориями, «Полезное» (3 статьи), повторная анкета через месяц, опрос UX-Lite (S8u), итоги 0–4 и продление (1 490 / 2 990 / 6 990 ₽), обновлённый ИИ-чат.</p>
+document.getElementById('panel').innerHTML=`<h1>Хвостун</h1><p>Кликабельный прототип Пилот v2 (OpenAPI v2.3.0): OTP по почте, онбординг поддержки, A/B-ветки плана (1–2 слота / Top-10), «Полезное» (3 статьи), сверка Д30 (ЛГ-2 + ЛГ-1), UX-Lite (S8u), итоги 0–4 и продление (1 490 / 2 990 / 6 990 ₽), обновлённый ИИ-чат.</p>
 <div><h2>Размер телефона</h2><div class="seg">${Object.entries(DEV).map(([k,d])=>`<button type="button" data-d="${k}">${d.n}</button>`).join('')}</div></div>
-<div><h2>Проверка</h2><div class="seg"><button type="button" id="t-kb" hidden>Клавиатура открыта</button><button type="button" id="t-safe">Безопасные зоны</button></div><p style="margin-top:8px">Клавиатура появляется сама при нажатии на поле.</p></div>
+<div><h2>План (A/B ЛГ-1)</h2><div class="seg"><button type="button" data-pv="focused_2">1–2 слота (focused_2)</button><button type="button" data-pv="open_top10">Top-10 (open_top10)</button></div></div>
+<div><h2>Проверка</h2><div class="seg"><button type="button" id="t-kb" hidden>Клавиатура открыта</button><button type="button" id="t-safe">Безопасные зоны</button></div><p style="margin-top:8px">Клавиатура появляется сама при нажатии на поле. Поддерживается параметр URL <code>?variant=open_top10</code>.</p></div>
 <div><h2>Перейти к экрану</h2><div class="list">${JUMP.map((j,i)=>`<button type="button" data-j="${i}">${j[0]}</button>`).join('')}</div></div>
 <div><button type="button" id="t-reset">Начать сначала</button></div>
 <p>На входе: любые 6 цифр пускают дальше (<code>000000</code> — ошибка кода; почта <code>лимит</code> — E3, <code>сессия</code> — E5, <code>old@mail.ru</code> — вход без онбординга). В чате: <code>кот</code>, <code>нет ответа</code>, <code>укус</code>, <code>сбой</code>, <code>таймаут</code>.</p>`;
 document.getElementById('panel').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b)return;
   if(b.dataset.d){dev=b.dataset.d;device()}
+  if(b.dataset.pv){setPlanVariant(b.dataset.pv)}
   if(b.id==='t-kb'){kbs=!kbs;device()}
   if(b.id==='t-safe'){safe=!safe;device()}
   if(b.dataset.j!==undefined)preset(+b.dataset.j);
@@ -1422,7 +1546,7 @@ document.getElementById('panel').addEventListener('click',e=>{
 window.addEventListener('resize',()=>{device();viewport()});
 window.__p={
   refit:()=>{$$('.miss').forEach(fitErr);$$('#app [data-fit]').forEach(e=>fitBig(e,+e.dataset.fit))},
-  viewport,go,preset,JUMP,
+  viewport,go,preset,JUMP,setPlanVariant,
   get st(){return st},set st(v){st=v;saveSt()},
   send,mkPlan,newPlan,
   device:(d,k,s)=>{dev=d;kbs=!!k;safe=s!==false;device()},
@@ -1430,6 +1554,7 @@ window.__p={
 };
 device();
 viewport();
+if(INIT_VARIANT&&st.plan&&st.plan.ready&&!st.plan.preparing&&!st.plan.done)setPlanVariant(INIT_VARIANT);
 const bootRoute=st.loggedIn?'s3':(st.email||st.onbDone?'s2':'s1');
 go(bootRoute,{back:true,keep:true});
 })();
