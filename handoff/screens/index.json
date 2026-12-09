@@ -497,7 +497,7 @@
  },
  {
   "id": "s7-recheck-intake",
-  "title": "S7r · Повторный замер: короткая сверка Д30 (не заполнены 4 поля Д30, «Далее» неактивна)",
+  "title": "S7r · Повторный замер: короткая сверка Д30 (не заполнены 2 поля Д30 ЛГ-2, «Далее» неактивна)",
   "group": "Портрет, итоги и продление",
   "size": "390 × 844",
   "file": "screens/s7-recheck-intake.html",
@@ -509,14 +509,6 @@
   "group": "Портрет, итоги и продление",
   "size": "390 × 844",
   "file": "screens/s7-recheck-intake-filled.html",
-  "route": "aq:rv"
- },
- {
-  "id": "s7-recheck-intake-error",
-  "title": "S7r · Повторный замер: ошибка sustained > started (ДС v3 без красного)",
-  "group": "Портрет, итоги и продление",
-  "size": "390 × 844",
-  "file": "screens/s7-recheck-intake-error.html",
   "route": "aq:rv"
  },
  {
@@ -649,10 +641,18 @@
  },
  {
   "id": "s9-plan-open-top10",
-  "title": "S9 · План A/B open_top10 (10 карточек с бейджами № 1..№ 10)",
+  "title": "S9 · План A/B open_top10 (10 карточек по порядку приоритета, без нумерации)",
   "group": "План",
   "size": "390 × 844",
   "file": "screens/s9-plan-open-top10.html",
+  "route": "pl"
+ },
+ {
+  "id": "s9-plan-open-top10-limit",
+  "title": "S9 · План A/B open_top10 при исчерпанном лимите 2 «Не подошла» (единая плашка сверху)",
+  "group": "План",
+  "size": "390 × 844",
+  "file": "screens/s9-plan-open-top10-limit.html",
   "route": "pl"
  },
  {
@@ -1217,7 +1217,7 @@
  },
  {
   "id": "s9-plan-open-top10--320x568",
-  "title": "S9 · План A/B open_top10 (10 карточек с бейджами № 1..№ 10) · маленький телефон 320 × 568",
+  "title": "S9 · План A/B open_top10 (10 карточек по порядку приоритета, без нумерации) · маленький телефон 320 × 568",
   "group": "План",
   "size": "маленький телефон 320 × 568",
   "file": "screens/s9-plan-open-top10--320x568.html",
@@ -1225,7 +1225,7 @@
  },
  {
   "id": "s9-plan-open-top10--667x375",
-  "title": "S9 · План A/B open_top10 (10 карточек с бейджами № 1..№ 10) · горизонтально 667 × 375",
+  "title": "S9 · План A/B open_top10 (10 карточек по порядку приоритета, без нумерации) · горизонтально 667 × 375",
   "group": "План",
   "size": "горизонтально 667 × 375",
   "file": "screens/s9-plan-open-top10--667x375.html",

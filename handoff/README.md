@@ -11,7 +11,7 @@
 | Логика | `prototype/src/app.js` | Эталонная реализация поведения на чистом JS: переходы, состояния, проверки полей, анкета, портрет, план, рекомендации, результат, чат. Места, которые заменяет сервер, помечены «СЕРВЕР:» |
 | Адаптив | `prototype/src/app.css` | Общие правила для всех экранов: размеры телефонов, клавиатура, безопасные зоны, прокрутка |
 | Тексты анкеты | `prototype/src/cbarq-questions.json` | Разделы, описания, шкалы, 42 вопроса, свободные ответы |
-| Данные и сервер | `docs/handoff.md`, `docs/backend-system-analysis.md` | Статусы пользователя, утверждённая таблица «Фронт vs Бэк», поля и проверки (вкл. 4 поля Д30 на `vv_r`), правила `focused_2` и `open_top10`, схема БД, `variant_at`, `verified_completed` и аналитика |
+| Данные и сервер | `docs/handoff.md`, `docs/backend-system-analysis.md` | Статусы пользователя, утверждённая таблица «Фронт vs Бэк», поля и проверки (вкл. 2 обязательных поля Д30 для `ЛГ-2` на `vv_r`), правила `focused_2` и `open_top10`, схема БД, `variant_at`, `verified_completed` и аналитика |
 | Запросы к серверу | `api/openapi.yaml`, `api/examples/*.json` | Зафиксированный контракт API v2.3.0 и 30 проверенных примеров JSON-ответов и запросов |
 | Примеры данных | `prototype/src/recommendations.json`, `portrait.json`, `knowledge.json`, `domains.json` | 6-блочные рекомендации, 4-блочный портрет, 3 статьи «Полезного», 15 доменов и 8 категорий (`category_color`, `cat-*.svg`) — в продукте приходят с бэкенда |
 | Токены и компоненты | `design-system/hvostun-design-system.md` | Цвета, шрифты, отступы, тени; раздел 12 — CSS токенов |
@@ -123,9 +123,8 @@
 | [`s8-ready.html`](screens/s8-ready.html) | S8 · Портрет готов | `s8` |
 | [`s8-error.html`](screens/s8-error.html) | S8 · Портрет не собрался | `s8` |
 | [`s5-recheck-start.html`](screens/s5-recheck-start.html) | S5r · Повторный замер через месяц: вход и мотивация | `s5r` |
-| [`s7-recheck-intake.html`](screens/s7-recheck-intake.html) | S7r · Повторный замер: короткая сверка Д30 (не заполнены 4 поля Д30, «Далее» неактивна) | `aq:rv` |
+| [`s7-recheck-intake.html`](screens/s7-recheck-intake.html) | S7r · Повторный замер: короткая сверка Д30 (не заполнены 2 поля Д30 ЛГ-2, «Далее» неактивна) | `aq:rv` |
 | [`s7-recheck-intake-filled.html`](screens/s7-recheck-intake-filled.html) | S7r · Повторный замер: сверка Д30 заполнена («Далее» активна) | `aq:rv` |
-| [`s7-recheck-intake-error.html`](screens/s7-recheck-intake-error.html) | S7r · Повторный замер: ошибка sustained > started (ДС v3 без красного) | `aq:rv` |
 | [`s8u-uxlite-empty.html`](screens/s8u-uxlite-empty.html) | S8u · UX-Lite: пустой, «Отправить» неактивна | `uxlite` |
 | [`s8u-uxlite-partial.html`](screens/s8u-uxlite-partial.html) | S8u · UX-Lite: выбран 1 ответ (Q1 = 4), «Отправить» неактивна | `uxlite` |
 | [`s8u-uxlite-filled.html`](screens/s8u-uxlite-filled.html) | S8u · UX-Lite: оба выбраны (Q1 = 4, Q2 = 5), «Отправить» активна | `uxlite` |
@@ -147,7 +146,8 @@
 | [`s9-plan-returned.html`](screens/s9-plan-returned.html) | S9 · План: вернули отложенную в работу (идёт 1-й в active[]) | `pl` |
 | [`s9-plan-done.html`](screens/s9-plan-done.html) | S9 · План: месяц завершён | `pl` |
 | [`s9-plan-done-returned.html`](screens/s9-plan-done-returned.html) | S9 · План: месяц завершён, вернулись к отложенной | `pl` |
-| [`s9-plan-open-top10.html`](screens/s9-plan-open-top10.html) | S9 · План A/B open_top10 (10 карточек с бейджами № 1..№ 10) | `pl` |
+| [`s9-plan-open-top10.html`](screens/s9-plan-open-top10.html) | S9 · План A/B open_top10 (10 карточек по порядку приоритета, без нумерации) | `pl` |
+| [`s9-plan-open-top10-limit.html`](screens/s9-plan-open-top10-limit.html) | S9 · План A/B open_top10 при исчерпанном лимите 2 «Не подошла» (единая плашка сверху) | `pl` |
 
 ### Рекомендация
 
@@ -275,8 +275,8 @@
 |---|---|---|
 | [`s9-plan-mid--320x568.html`](screens/s9-plan-mid--320x568.html) | S9 · План: середина этапа, «Пройденные (2)» раскрыты · маленький телефон 320 × 568 | `pl` |
 | [`s9-plan-mid--667x375.html`](screens/s9-plan-mid--667x375.html) | S9 · План: середина этапа, «Пройденные (2)» раскрыты · горизонтально 667 × 375 | `pl` |
-| [`s9-plan-open-top10--320x568.html`](screens/s9-plan-open-top10--320x568.html) | S9 · План A/B open_top10 (10 карточек с бейджами № 1..№ 10) · маленький телефон 320 × 568 | `pl` |
-| [`s9-plan-open-top10--667x375.html`](screens/s9-plan-open-top10--667x375.html) | S9 · План A/B open_top10 (10 карточек с бейджами № 1..№ 10) · горизонтально 667 × 375 | `pl` |
+| [`s9-plan-open-top10--320x568.html`](screens/s9-plan-open-top10--320x568.html) | S9 · План A/B open_top10 (10 карточек по порядку приоритета, без нумерации) · маленький телефон 320 × 568 | `pl` |
+| [`s9-plan-open-top10--667x375.html`](screens/s9-plan-open-top10--667x375.html) | S9 · План A/B open_top10 (10 карточек по порядку приоритета, без нумерации) · горизонтально 667 × 375 | `pl` |
 
 ### Рекомендация
 

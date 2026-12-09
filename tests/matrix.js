@@ -13,7 +13,7 @@ const LONG='Барбарисочка Лапушка Длинноим';
 const LONGMSG='Собака '+'очень'.repeat(40)+' долго не спит ночью, когда остаётся одна, и скулит под дверью уже вторую неделю подряд';
 const P=()=>window.__p;
 const filled=()=>({name:'Джесси',age:'6–12 месяцев',sex:'девочка',date:'05.11.2026',from:'из приюта',first:'нет, раньше были собаки'});
-function base(o){const s={email:'anna@mail.ru',onbDone:true,profile:'none',survey:'none',recheck:'none',uxLiteStatus:'none',uxLite:{q1:null,q2:null},uxLiteEntry:'post_recheck',events:[],draft:{},pos:'aq:vv',ans:{},vv:{},free:{},rv:{w:'25,5',neutered:'да',trainer:'no',external_sources_bucket:null,conflicting_advice:null,started_recs_count:null,sustained_recs_count:null,note:''},rans:{},rfree:{},chat:[],greeted:false,chatTopic:null,kbCat:'all',kbQ:'',kbId:'kb-3-3-3',planVariant:'focused_2',plan:P().newPlan(),planFlt:'all',recI:null,recFrom:'plan'};const{plan,...r}=o||{};Object.assign(s,r);if(plan)s.plan=P().mkPlan(plan,r.planVariant);if(s.survey==='done')s.vv={t0:'3',f0:'нет',f1:'да',f2:'~ 1 год',f3:'метис',t1:'25',t2:'52',f4:'нет'};return s}
+function base(o){const s={email:'anna@mail.ru',onbDone:true,profile:'none',survey:'none',recheck:'none',uxLiteStatus:'none',uxLite:{q1:null,q2:null},uxLiteEntry:'post_recheck',events:[],draft:{},pos:'aq:vv',ans:{},vv:{},free:{},rv:{w:'25,5',neutered:'да',trainer:'no',external_sources_bucket:null,conflicting_advice:null,note:''},rans:{},rfree:{},chat:[],greeted:false,chatTopic:null,kbCat:'all',kbQ:'',kbId:'kb-3-3-3',planVariant:'focused_2',plan:P().newPlan(),planFlt:'all',recI:null,recFrom:'plan'};const{plan,...r}=o||{};Object.assign(s,r);if(plan)s.plan=P().mkPlan(plan,r.planVariant);if(s.survey==='done')s.vv={t0:'3',f0:'нет',f1:'да',f2:'~ 1 год',f3:'метис',t1:'25',t2:'52',f4:'нет'};return s}
 async function show(r,st){P().st=st;P().go(r,{back:true,keep:true});await wait(60)}
 const GREET='Привет! Я ИИ-помощник по вопросам ухода за питомцем. Помогу разобраться в вашем вопросе. <br>Что вас интересует?';
 const ANS='[Текст ответа ассистента по материалам книг: пояснение и шаги]';
@@ -35,8 +35,7 @@ const STATES=[
  ['Статья Полезного',0,()=>show('kba',base({profile:'done',draft:filled()}))],
  ['Замер за месяц',0,()=>show('s5r',base({profile:'done',survey:'done',draft:filled(),plan:'work',recheck:'due'}))],
  ['Сверка за месяц',1,()=>show('aq:rv',base({profile:'done',survey:'done',draft:filled(),plan:'work',recheck:'started'}))],
- ['Сверка Д30 заполнена',1,()=>show('aq:rv',base({profile:'done',survey:'done',draft:filled(),plan:'work',recheck:'started',rv:{w:'25,5',neutered:'да',trainer:'once',external_sources_bucket:'2',conflicting_advice:'sometimes',started_recs_count:4,sustained_recs_count:2,note:'Стала спокойнее утром.'}}))],
- ['Сверка Д30 ошибка sustained>started',1,()=>show('aq:rv',base({profile:'done',survey:'done',draft:filled(),plan:'work',recheck:'started',rv:{w:'25,5',neutered:'да',trainer:'once',external_sources_bucket:'3',conflicting_advice:'often',started_recs_count:2,sustained_recs_count:4,note:''}}))],
+ ['Сверка Д30 заполнена',1,()=>show('aq:rv',base({profile:'done',survey:'done',draft:filled(),plan:'work',recheck:'started',rv:{w:'25,5',neutered:'да',trainer:'once',external_sources_bucket:'2',conflicting_advice:'sometimes',note:'Стала спокойнее утром.'}}))],
  ['S8u UX-Lite пустой',0,()=>show('uxlite',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done',uxLiteStatus:'pending',uxLite:{q1:null,q2:null}}))],
  ['S8u UX-Lite 1 ответ',0,()=>show('uxlite',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done',uxLiteStatus:'pending',uxLite:{q1:4,q2:null}}))],
  ['S8u UX-Lite оба ответа',0,()=>show('uxlite',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done',uxLiteStatus:'pending',uxLite:{q1:4,q2:5}}))],
@@ -88,6 +87,7 @@ const STATES=[
  ['План вернули',0,()=>show('pl',base({profile:'done',survey:'done',draft:filled(),plan:'ret'}))],
  ['План пройден',0,()=>show('pl',base({profile:'done',survey:'done',draft:filled(),plan:'done',passedOpen:true}))],
  ['План A/B open_top10',0,()=>show('pl',base({profile:'done',survey:'done',draft:filled(),plan:'top10',planVariant:'open_top10'}))],
+ ['План A/B open_top10 лимит',0,()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'top10',planVariant:'open_top10'});s.plan.recs[0].s='notfit';s.plan.recs[1].s='notfit';s.plan.used=2;return show('pl',s)}],
  ['Рекомендация новая',0,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'new'});s.recI=0;await show('rec',s)}],
  ['Рекомендация лимит',0,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'limit'});s.recI=2;await show('rec',s)}],
  ['Рекомендация в работе с сроками',0,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'work2'});s.recI=1;await show('rec',s)}],

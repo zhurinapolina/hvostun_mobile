@@ -14,7 +14,7 @@ const blank=()=>({
   email:'', loggedIn:false, onbDone:false,
   profile:'none', survey:'none', recheck:'none',
   draft:{}, pos:'aq:vv', ans:{}, vv:{}, free:{},
-  rv:{w:'25,5',neutered:'да',trainer:'no',external_sources_bucket:null,conflicting_advice:null,started_recs_count:null,sustained_recs_count:null,note:''}, rans:{}, rfree:{},
+  rv:{w:'25,5',neutered:'да',trainer:'no',external_sources_bucket:null,conflicting_advice:null,note:''}, rans:{}, rfree:{},
   chat:[], greeted:false, chatPrefill:'', chatBack:false,
   kbCat:'all', kbQ:'', kbId:'kb-3-3-3',
   planVariant:INIT_VARIANT||'focused_2',
@@ -339,7 +339,7 @@ function s5r(){
   });
 }
 
-/* СЕРВЕР: PUT /survey/recheck/intake {weight_kg, neutered, trainer, external_sources_bucket, conflicting_advice, started_recs_count, sustained_recs_count, note} */
+/* СЕРВЕР: PUT /survey/recheck/intake {weight_kg, neutered, trainer, external_sources_bucket, conflicting_advice, note} */
 function rvForm(){
   const p=mount('vv_r');
   const vst=$('.vst',p); if(vst)vst.textContent='Повторный замер · сверка';
@@ -348,34 +348,16 @@ function rvForm(){
   st.rv.trainer=normTrainer(st.rv.trainer);
   w.value=st.rv.w||st.vv.t1||'25';
   n.value=st.rv.note||'';
-  const numKeys=new Set(['started_recs_count','sustained_recs_count']);
-  const sustainedFs=$('fieldset[data-f="sustained_recs_count"]',f);
   const validW=()=>parseFloat((w.value||'').replace(',','.'))>0;
-  const orderBad=()=>Number.isInteger(st.rv.started_recs_count)&&Number.isInteger(st.rv.sustained_recs_count)&&st.rv.sustained_recs_count>st.rv.started_recs_count;
   const allFilled=()=>{
     const r=st.rv;
     return validW()
       &&(r.neutered==='да'||r.neutered==='нет')
       &&['no','once','regular'].includes(r.trainer)
       &&['none','1','2','3','4_6','7_plus'].includes(r.external_sources_bucket)
-      &&['often','sometimes','no','single_or_none'].includes(r.conflicting_advice)
-      &&Number.isInteger(r.started_recs_count)&&r.started_recs_count>=0&&r.started_recs_count<=10
-      &&Number.isInteger(r.sustained_recs_count)&&r.sustained_recs_count>=0&&r.sustained_recs_count<=10
-      &&!orderBad();
-  };
-  const syncOrderErr=()=>{
-    if(!sustainedFs)return;
-    const bad=orderBad();
-    sustainedFs.classList.toggle('r-verr',bad);
-    let er=$('.r-fverr',sustainedFs);
-    if(bad&&!er){
-      sustainedFs.insertAdjacentHTML('beforeend',`<p class="r-fverr" role="alert">${ICON.warn}<span>Не может превышать число начатых рекомендаций</span></p>`);
-    }else if(!bad&&er){
-      er.remove();
-    }
+      &&['often','sometimes','no','single_or_none'].includes(r.conflicting_advice);
   };
   const syncRv=()=>{
-    syncOrderErr();
     if(!nx)return;
     const ok=allFilled();
     nx.className=ok?'b1':'b0';
@@ -391,8 +373,7 @@ function rvForm(){
   $$('fieldset[data-f]',f).forEach(fs=>{
     const key=fs.dataset.f;
     const paintC=()=>$$('label.cx',fs).forEach(lb=>{
-      const raw=lb.dataset.v!=null?lb.dataset.v:lb.textContent.trim();
-      const val=numKeys.has(key)?+raw:raw;
+      const val=lb.dataset.v!=null?lb.dataset.v:lb.textContent.trim();
       const on=st.rv[key]===val;
       lb.classList.toggle('on',on);
       const inp=lb.querySelector('input'); if(inp)inp.checked=on;
@@ -404,8 +385,7 @@ function rvForm(){
     fs.addEventListener('click',e=>{
       const lb=e.target.closest('label.cx'); if(!lb)return;
       e.preventDefault();
-      const raw=lb.dataset.v!=null?lb.dataset.v:lb.textContent.trim();
-      st.rv[key]=numKeys.has(key)?+raw:raw;
+      st.rv[key]=lb.dataset.v!=null?lb.dataset.v:lb.textContent.trim();
       paintC(); saveSt(); syncRv();
     });
   });
@@ -490,7 +470,8 @@ function anketa(r){
       if(n<8){go(nextOf(r));return}
       if(isRecheck()){
         st.recheck='done'; st.pos=null;
-        st.plan.done=true; st.plan.used=0;
+        st.plan.used=0;
+        st.plan.done=activeIdxs().length===0;
         const fmt=x=>x.toFixed(1).replace('.',',');
         const diffs=[];
         SEC.forEach((sec,si)=>{
@@ -806,11 +787,12 @@ function newPlan(variant){
 }
 function fillActiveSlots(P,fromResult){
   const maxI=maxQueueIdx(P);
-  const actCount=()=>P.recs.filter(x=>x.s==='new'||x.s==='work').length;
+  const anyActCount=()=>P.recs.filter(x=>x.s==='new'||x.s==='work').length;
+  const baseActCount=()=>P.recs.filter(x=>!x.ret&&(x.s==='new'||x.s==='work')).length;
   if(P.variant==='open_top10'){
-    if(fromResult&&actCount()>0)return -1;
+    if(fromResult&&anyActCount()>0)return -1;
     let opened=0, firstOpened=-1;
-    while(actCount()<10){
+    while(baseActCount()<10){
       const next=P.recs.findIndex((x,idx)=>idx<=maxI&&x.s==='none');
       if(next<0)break;
       P.recs[next].s='new';
@@ -821,7 +803,7 @@ function fillActiveSlots(P,fromResult){
     return opened>0?(fromResult?-2:firstOpened):-1;
   }
   let opened=-1;
-  while(actCount()<2){
+  while(baseActCount()<2){
     const next=P.recs.findIndex((x,idx)=>idx<=maxI&&x.s==='none');
     if(next<0)break;
     P.recs[next].s='new';
@@ -873,7 +855,10 @@ const activeIdxs=()=>{
   const lim=st.plan.variant==='open_top10'?10:2;
   const list=[];
   const r=retIdx(); if(r>=0)list.push(r);
-  st.plan.recs.forEach((x,i)=>{if(i!==r&&(x.s==='new'||x.s==='work')&&list.length<lim)list.push(i)});
+  let base=0;
+  st.plan.recs.forEach((x,i)=>{
+    if(i!==r&&(x.s==='new'||x.s==='work')&&base<lim){list.push(i);base++}
+  });
   return list;
 };
 const activeIdx=()=>{const a=activeIdxs();return a.length?a[0]:st.plan.cur};
@@ -1049,8 +1034,9 @@ function recheckBannerHTML(){
 
 /* На Главной — единая плашка «План адаптации» (только «В работе» и «Новые») */
 function homePlanCard(secondary){
-  const cnt=s=>st.plan.recs.filter(x=>x.s===s).length;
-  const w=cnt('work'), nw=cnt('new');
+  const acts=activeIdxs();
+  const w=acts.filter(i=>st.plan.recs[i].s==='work').length;
+  const nw=acts.filter(i=>st.plan.recs[i].s==='new').length;
   const actRow=[
     w?`<span class="r-st work">${ST_ICO.work}В работе: ${w}</span>`:'',
     nw?`<span class="r-st new">${ST_ICO.new}Новые: ${nw}</span>`:''
@@ -1100,15 +1086,11 @@ function paintHome(k,p){
   p.querySelector('[data-a="go-recheck"]')?.addEventListener('click',e=>{e.preventDefault();go(st.recheck==='started'?(st.pos||'aq:rv'):'s14')});
 }
 
-/* ===== S9 — План адаптации (focused_2: до 2 слотов; open_top10: до 10 слотов с бейджем № 1..10) ===== */
+/* ===== S9 — План адаптации (focused_2: до 2 слотов; open_top10: до 10 слотов в порядке приоритета, без нумерации) ===== */
 /* СЕРВЕР: GET /plan */
-function curCard(i,anim,rank){
+function curCard(i,anim){
   const r=RC[i], R=st.plan.recs[i];
-  const hint=R.s==='new'&&st.plan.used>=2?`<div class="r-hint" style="background:rgba(255,255,255,.78)"><span>${LIMIT}</span></div>`:'';
-  const head=rank
-    ?`<div class="r-row"><span class="r-rank">№ ${rank}</span>${chip(R.s)}</div><h2 class="t">${r.t}</h2>`
-    :`<h2 class="t">${r.t}</h2><div class="r-row">${chip(R.s)}</div>`;
-  return `<article class="r-cur r-cur-sm${anim?' r-anim':''}" style="--c:${recCol(r)}"><div class="pic"><img class="dg" src="${recIll(r)}" alt=""></div>${head}${progress(doneOf(i),totalOf(i))}${hint}<a class="b1" data-rec="${i}">${R.s==='new'?'Посмотреть':'Открыть'}</a></article>`;
+  return `<article class="r-cur r-cur-sm${anim?' r-anim':''}" style="--c:${recCol(r)}"><div class="pic"><img class="dg" src="${recIll(r)}" alt=""></div><h2 class="t">${r.t}</h2><div class="r-row">${chip(R.s)}</div>${progress(doneOf(i),totalOf(i))}<a class="b1" data-rec="${i}">${R.s==='new'?'Посмотреть':'Открыть'}</a></article>`;
 }
 function passedCard(i,can){
   const r=RC[i], s=st.plan.recs[i].s, sub=s==='notfit'&&can?'<span class="r-sub">Можно вернуться</span>':'';
@@ -1126,8 +1108,8 @@ function plan(o){
   let body='';
   if(st.recheck==='due'||st.recheck==='started')body+=recheckBannerHTML();
   if(P.preparing)body+=`<article class="r-cur" style="--c:#cfe8f8"><span class="now">Готовим план</span><h2 class="t" style="max-width:none">Подбираем первые рекомендации</h2><p class="why">Сервер ранжирует очередь рекомендаций по профилю и анкете вашей собаки.</p></article>`;
-  const isTop10=P.variant==='open_top10';
-  if(acts.length)body+=`<div class="r-cur-stack">${acts.map((i,idx)=>curCard(i,o&&o.anim&&idx===acts.length-1,isTop10?idx+1:0)).join('')}</div>`;
+  if(P.used>=2&&acts.some(i=>P.recs[i].s==='new'))body+=`<div class="r-hint"><span>${LIMIT}</span></div>`;
+  if(acts.length)body+=`<div class="r-cur-stack">${acts.map((i,idx)=>curCard(i,o&&o.anim&&idx===acts.length-1)).join('')}</div>`;
   if(P.done&&!acts.length)body+=finalCard();
   const allPassed=P.recs.map((x,i)=>i).filter(i=>!acts.includes(i)&&RES.includes(P.recs[i].s));
   const hasNotfit=allPassed.some(i=>P.recs[i].s==='notfit');
@@ -1455,7 +1437,7 @@ const JUMP=[
   ['Вопрос C-BARQ','aq:q:1',PS],
   ['Повторный замер','s5r',{...PV,plan:'work',recheck:'due'}],
   ['Сверка за месяц','aq:rv',{...PV,plan:'work',recheck:'started'}],
-  ['Сверка Д30 заполнена','aq:rv',{...PV,plan:'work',recheck:'started',rv:{w:'25,5',neutered:'да',trainer:'no',external_sources_bucket:'2',conflicting_advice:'sometimes',started_recs_count:4,sustained_recs_count:2,note:''}}],
+  ['Сверка Д30 заполнена','aq:rv',{...PV,plan:'work',recheck:'started',rv:{w:'25,5',neutered:'да',trainer:'no',external_sources_bucket:'2',conflicting_advice:'sometimes',note:''}}],
   ['Результат: есть изменения','s8d',{...PV,plan:'stage2',recheck:'done'}],
   ['Результат: без изменений','s8c',{...PV,plan:'stage2',recheck:'done'}],
   ['S8u UX-Lite','uxlite',{...PV,plan:'stage2',recheck:'done',uxLiteStatus:'pending'}],
@@ -1527,7 +1509,7 @@ function paintPanel(){
   p.querySelector('#t-kb').setAttribute('aria-pressed',kbs);
   p.querySelector('#t-safe').setAttribute('aria-pressed',safe);
 }
-document.getElementById('panel').innerHTML=`<h1>Хвостун</h1><p>Кликабельный прототип Пилот v2 (OpenAPI v2.3.0): OTP по почте, онбординг поддержки, A/B-ветки плана (1–2 слота / Top-10), «Полезное» (3 статьи), сверка Д30 (ЛГ-2 + ЛГ-1), UX-Lite (S8u), итоги 0–4 и продление (1 490 / 2 990 / 6 990 ₽), обновлённый ИИ-чат.</p>
+document.getElementById('panel').innerHTML=`<h1>Хвостун</h1><p>Кликабельный прототип Пилот v2 (OpenAPI v2.3.0): OTP по почте, онбординг поддержки, A/B-ветки плана (1–2 слота / Top-10), «Полезное» (3 статьи), сверка Д30 (ЛГ-2), UX-Lite (S8u), итоги 0–4 и продление (1 490 / 2 990 / 6 990 ₽), обновлённый ИИ-чат.</p>
 <div><h2>Размер телефона</h2><div class="seg">${Object.entries(DEV).map(([k,d])=>`<button type="button" data-d="${k}">${d.n}</button>`).join('')}</div></div>
 <div><h2>План (A/B ЛГ-1)</h2><div class="seg"><button type="button" data-pv="focused_2">1–2 слота (focused_2)</button><button type="button" data-pv="open_top10">Top-10 (open_top10)</button></div></div>
 <div><h2>Проверка</h2><div class="seg"><button type="button" id="t-kb" hidden>Клавиатура открыта</button><button type="button" id="t-safe">Безопасные зоны</button></div><p style="margin-top:8px">Клавиатура появляется сама при нажатии на поле. Поддерживается параметр URL <code>?variant=open_top10</code>.</p></div>

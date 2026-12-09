@@ -38,7 +38,7 @@
 | **3. Оркестрация Главной и нижнего меню** | `S3` (`A..F`, `E-месяц`, `F + UX-Lite`), 5 вкладок меню | `GET /me` | Вычисляет все статусы экрана (включая `ux_lite_status` для карточки «Оцените «Хвостун»»), `plan_layout_variant` (`focused_2 \| open_top10 \| null`), доступность разделов, счётчики активных рекомендаций (`plan_active_counts: {in_progress, new}`, до 2 или до 10) для единой плашки «План адаптации» и отдаёт кличку в именительном и родительном падежах. |
 | **4. Раздел «Полезное» (открыт сразу)** | `Полезное` (`kb`, `kba`) | `GET /knowledge/articles`<br>`GET /knowledge/articles/{id}` | Отдаёт 3 курируемые статьи пилота сразу после входа (даже при `profile_status = none`); параметры `category` и `q` опциональны на пост-пилот. |
 | **5. Профиль собаки и черновик** | `S4`, `S4b` | `GET /profile`<br>`PUT /profile/draft`<br>`POST /profile` | Хранит черновик (`partial`) между устройствами, валидирует форму (`done`), склоняет кличку в родительный падеж, склеивает анкетные параметры для `S4b`. **В пилоте редактирование сохранённого профиля закрыто** (`409 profile_already_completed`). |
-| **6. Первичная и повторная анкета C-BARQ** | `S5`, `S5r`, `S7` | `GET /survey`, `POST /survey/start`, `POST /survey/recheck/start`, `PUT /survey/intake`, `PUT /survey/recheck/intake`, `PUT /survey/answers/{n}`, `PUT /survey/free/{n}`, `PUT /survey/position`, `POST /survey/finish` | Сохраняет каждый ответ на лету, помнит **самую дальнюю позицию**, через 30 дней включает `recheck_status = due` и пускает по короткой сверке `vv_r` с 4 обязательными полями Д30 (`external_sources_bucket`, `conflicting_advice`, `started_recs_count`, `sustained_recs_count`, валидация `sustained <= started` → `422`). По завершении первичного замера запускает серверную стратифицированную рандомизацию `plan_layout_variant`; по завершении повторного возвращает `next_screen: "uxlite"` (при `ux_lite_status = pending`). |
+| **6. Первичная и повторная анкета C-BARQ** | `S5`, `S5r`, `S7` | `GET /survey`, `POST /survey/start`, `POST /survey/recheck/start`, `PUT /survey/intake`, `PUT /survey/recheck/intake`, `PUT /survey/answers/{n}`, `PUT /survey/free/{n}`, `PUT /survey/position`, `POST /survey/finish` | Сохраняет каждый ответ на лету, помнит **самую дальнюю позицию**, через 30 дней включает `recheck_status = due` и пускает по короткой сверке `vv_r` с 2 обязательными полями Д30 для `ЛГ-2` (`external_sources_bucket`, `conflicting_advice`, валидация обязательности и enum → `422`). По завершении первичного замера запускает серверную стратифицированную рандомизацию `plan_layout_variant`; по завершении повторного возвращает `next_screen: "uxlite"` (при `ux_lite_status = pending`). |
 | **7. Портрет, опрос UX-Lite и «Итоги месяца» (`S8u`, `S8d` / `S8c`)** | `S8`, `S8u`, `S8d`, `S8c`, `S4b` | `GET /portrait`, `POST /portrait/retry`, `POST /feedback/ux-lite`, `GET /dynamics/latest`, `GET /dynamics` | Считает баллы по 15 доменам, генерирует через LLM «Портрет» (4 блока в нужном роде), принимает короткий опрос **UX-Lite** (`S8u`, шкала `1–5` → `0–100` по Lewis & Sauro, 2024) ДО итогов и тарифов, а со 2-го цикла сравнивает домены с прошлым замером и отдаёт **не более 3 доменов** в шкале **`0–4`** (при `changes = []` — экран «Нет сильных изменений»). |
 | **8. Очередь 30–40 рекомендаций (`focused_2` / `open_top10`)** | `S9`, `S12`, `S13`, `S14` | `GET /plan`, `GET /recommendations/{id}`, `take`, `items/{item_id}`, `result`, `retry`, `postpone` | Ранжирует 30–40 рекомендаций в 6-блочной структуре (инвариант каталога: `checklist >= 2`), держит **до 2 (`focused_2`) или до 10 (`open_top10`) активных карточек** (скрывая `pending`), сохраняет снимок прогресса чек-листа и `verified_completed` на `POST .../result`, контролирует **лимит 2 пропуска в месяц** (сбрасывая его после повторной анкеты) и возвращает отложенные. |
 | **9. ИИ-чат, продление (заглушка) и аналитика** | `S10`, `pay`, `wip` | `GET /chat/messages`, `POST /chat/messages`, `DELETE /chat/messages/{id}`, `PUT .../feedback`, `POST /events` | Принимает сообщения с опциональным контекстом рекомендации (`S12`), отдаёт ответы и оценки; внутренние возможности ИИ и формат уведомлений команде определяются бэкендом (см. раздел 6 «Открытые вопросы»). Логирует события UX-Lite и выбор тарифа продления (`tariff_selected`: `1490 / 2990 / 6990` без платёжного шлюза в пилоте). |
@@ -79,11 +79,11 @@
 - `portrait_status`: `none | building | ready | failed`.
 - `plan_status`:
   - `none` — первичная анкета ещё не завершена;
-  - `preparing` — портрет собирается или готов, но первые две рекомендации ещё формируются воркером (состояние `D2` на Главной и `preparing` на Плане);
-  - `active` — в плане есть хотя бы одна активная рекомендация (`new` или `in_progress`, максимум 2 при `focused_2` или до 10 при `open_top10`);
+  - `preparing` — портрет собирается или готов, но стартовые рекомендации ещё формируются воркером (состояние `D2` на Главной и `preparing` на Плане);
+  - `active` — в плане есть хотя бы одна активная рекомендация (`new` или `in_progress`, до 2 основных при `focused_2` или до 10 при `open_top10`, плюс до 1 возвращённой `returned = true`);
   - `stage_done` — в текущей очереди закончились релевантные рекомендации (показываем экран `S14` и состояние `F` на Главной).
 - `plan_layout_variant`: `'focused_2' | 'open_top10' | null` (`null`, пока `plan_status == "none"`; иначе фиксированная ветка A/B из `user_plans.plan_layout_variant`).
-- `plan_active_counts`: объект `{in_progress: int, new: int}` (каждое значение `0..2` при `focused_2` и `0..10` при `open_top10`; `null`, когда `plan_status == "none"`). Используется на Главной (`S3`) внутри единой плашки **«План адаптации»**, где показываются ТОЛЬКО активные статусы («В работе: N» и «Новые: N»; пройденные и отложенные на Главной не выводятся).
+- `plan_active_counts`: объект `{in_progress: int, new: int}` (`new`: `0..2` / `0..10`; `in_progress`: до `3` при `focused_2` и до `11` при `open_top10` с учётом возвращённой `returned = true`; `null`, когда `plan_status == "none"`). Используется на Главной (`S3`) внутри единой плашки **«План адаптации»**, где показываются ТОЛЬКО активные статусы («В работе: N» и «Новые: N»; пройденные и отложенные на Главной не выводятся).
 - `recheck_status`: управление **ежемесячной повторной анкетой**:
   - `none` — с даты завершения последней анкеты (`last_survey.finished_at`) прошло `< 30 суток`;
   - `due` — прошло `>= 30 суток` с `last_survey.finished_at`, и новый цикл анкеты ещё не начат (на Главной и в Плане зажигается карточка мотивации «Месяц вместе»);
@@ -128,8 +128,8 @@
   - Цикл `>= 2` (повторная через месяц): `rv` → `in:2` → `q:1..2` → … → `pb:8` (экран `vv` и `pb:1` не показываются!).
 - Сервер хранит **`farthest_position`** (индекс самого дальнего открытого экрана): если пользователь с `q:15` нажал «Назад» до `q:12`, чтобы перепроверить ответ, и закрыл анкету крестиком `×`, в `survey.position` остаётся **`q:15`** (первый неотвеченный вопрос).
 
-#### 4.1a. Короткая сверка за месяц `vv_r` (`PUT /api/v1/survey/recheck/intake`, `RecheckIntake` — Д30 `ЛГ-2` и `ЛГ-1`)
-Экран `vv_r` открывается только в повторном замере (`cycle_number >= 2`) и сохраняется в `survey_cycles.intake_json`. Помимо полей сверки состояния собаки (`weight_kg`, `neutered`, `trainer`, опционального `note`), с версии **`v2.3.0`** собирает **4 обязательных нейтральных поля Д30** (строго на `vv_r`, **НЕ** на экране `S8u UX-Lite`):
+#### 4.1a. Короткая сверка за месяц `vv_r` (`PUT /api/v1/survey/recheck/intake`, `RecheckIntake` — Д30 `ЛГ-2`)
+Экран `vv_r` открывается только в повторном замере (`cycle_number >= 2`) и сохраняется в `survey_cycles.intake_json`. Помимо полей сверки состояния собаки (`weight_kg`, `neutered`, `trainer`, опционального `note`), с версии **`v2.3.0`** собирает **2 обязательных нейтральных поля Д30 для `ЛГ-2`** (строго на `vv_r`, **НЕ** на экране `S8u UX-Lite`):
 1. **`external_sources_bucket`** (`required`, enum: `none`, `"1"`, `"2"`, `"3"`, `4_6`, `7_plus` — **раздельные `2` и `3` обязательны!**):
    - *UI-подписи:* `Ни одного`, `1`, `2`, `3`, `4–6`, `7 и больше`.
    - *Производные флаги для выгрузки `ЛГ-2`:*
@@ -138,12 +138,10 @@
 2. **`conflicting_advice`** (`required`, enum: `often`, `sometimes`, `"no"`, `single_or_none`):
    - *UI-подписи:* `Часто`, `Иногда`, `Нет`, `Источник был один или источников не было`.
    - *Производный флаг для выгрузки `ЛГ-2`:* `c30 = (conflicting_advice IN ('often', 'sometimes'))`.
-3. **`started_recs_count`** (`required`, `integer`, `0..10`; значение `10` в UI подписано `10 и более`) — сколько рекомендаций из плана «Хвостуна» пользователь начал пробовать на практике за последние 30 дней.
-4. **`sustained_recs_count`** (`required`, `integer`, `0..10`; `10` подписано `10 и более`) — сколько из них довёл до устойчивого выполнения.
 
 **Серверная валидация `PUT /api/v1/survey/recheck/intake`:**
-- `required: [weight_kg, neutered, trainer, external_sources_bucket, conflicting_advice, started_recs_count, sustained_recs_count]`, `additionalProperties: false`.
-- **Межполевое правило:** `sustained_recs_count <= started_recs_count`. При отсутствии любого обязательного поля, выходе за enum/диапазон или при `sustained_recs_count > started_recs_count` сервер возвращает **`422 Unprocessable Entity`** (`code: "validation_error"`, `fields: {"sustained_recs_count": "must_be_lte_started_recs_count"}`).
+- `required: [weight_kg, neutered, trainer, external_sources_bucket, conflicting_advice]`, `additionalProperties: false`.
+- При отсутствии любого обязательного поля или выходе за допустимые значения enum сервер возвращает **`422 Unprocessable Entity`** (`code: "validation_error"`).
 
 #### 4.2. Точная формула скоринга 15 доменов (синхронизировано с `hvostun.pro`)
 1. **Перевод ответа на вопрос в 10-балльную шкалу:**
@@ -228,7 +226,7 @@
        - **`m1_started_in_app`**: `COUNT(*)` уникальных рекомендаций, у которых `taken_at IS NOT NULL`, **ИЛИ** `checked >= 1`, **ИЛИ** `result_at IS NOT NULL`;
        - **`cr_verified`** *(вторичная метрика среди начавших)*: `ROUND(m1_verified * 100.0 / m1_started_in_app, 2)` при `m1_started_in_app >= 1`, иначе `NULL`;
        - **`fast_skip_count`**: `COUNT(*) FILTER (WHERE status IN ('helped','partial','not_fit') AND checklist_total_count > 0 AND checklist_progress_pct < 50.00)` *(индикатор прокликивания без работы с чек-листом)*.
-     - **Поля Д30 и `ЛГ-2` из `survey_cycles.intake_json` (`cycle_number = 2`):** `external_sources_bucket`, `f30_ext` (`external_sources_bucket IN ('4_6','7_plus')`), `f30_total` (`external_sources_bucket IN ('3','4_6','7_plus')`), `conflicting_advice`, `c30` (`conflicting_advice IN ('often','sometimes')`), `started_recs_count`, `sustained_recs_count`, `trainer`.
+     - **Поля `ЛГ-2` из `survey_cycles.intake_json` (`cycle_number = 2`):** `external_sources_bucket`, `f30_ext` (`external_sources_bucket IN ('4_6','7_plus')`), `f30_total` (`external_sources_bucket IN ('3','4_6','7_plus')`), `conflicting_advice`, `c30` (`conflicting_advice IN ('often','sometimes')`), `trainer`.
      - **Динамика C-BARQ и UX-Lite:** `domain_scores_json` (цикл 1 и цикл 2) и поля `ux_lite_responses` (`status`, `q1_usefulness`, `q2_ease`, `score_total`, `score_usefulness`, `score_ease`).
 
 ---
@@ -268,9 +266,9 @@
 | Поведение | `focused_2` (целевая ветка, default) | `open_top10` (контрольная ветка A/B) |
 |---|---|---|
 | Стартовая выдача (`cycle_number = 1`) | Первые `min(2, K)` из `pending` → `new` | Первые **`min(10, K)`** из `pending` → `new` сразу |
-| Лимит `Plan.active[]` | `maxItems = 2` | `maxItems = 10` |
-| Сколько карточек может быть `in_progress` одновременно | До `2` | Любое число из открытых `active[]` (до `10`) |
-| При сохранении результата (`POST /recommendations/{id}/result`) | Если `pending` не пуст — добирается 1 следующая карточка в `active[]`, возвращается `kind = "next"`, `next = <RecCard>` | Автоподкачка по 1 карточке **НЕ делается** (чтобы не всплывал модальный шаг поверх уже открытого списка); карточка уходит в `passed[]`, возвращается `kind = "back"`, `next = null`. Если пользователь завершил **все** открытые карточки (`active == []`), а в `pending` ещё есть записи — открывается следующая порция `min(10, remaining_pending)` (без искусственного потолка в 10 шагов), иначе `status = "stage_done"`, `kind = "stage_done"` |
+| Лимит `Plan.active[]` | До `2` основных (+ макс. `1` `returned` → до `3`) | До `10` основных (+ макс. `1` `returned` → до `11`, `maxItems = 11` в OpenAPI) |
+| Сколько карточек может быть `in_progress` одновременно | До `2` основных (+ `1` `returned`) | Любое число из открытых `active[]` (до `10` основных + `1` `returned`) |
+| При сохранении результата (`POST /recommendations/{id}/result`) | Если число основных активных `< 2` и `pending` не пуст — добирается 1 следующая карточка в `active[]`, возвращается `kind = "next"`, `next = <RecCard>` | Автоподкачка по 1 карточке **НЕ делается** (чтобы не всплывал модальный шаг поверх уже открытого списка); карточка уходит в `passed[]`, возвращается `kind = "back"`, `next = null`. Если пользователь завершил **все** открытые карточки (`active == []`), а в `pending` ещё есть записи — открывается следующая порция `min(10, remaining_pending)` и также возвращается **`kind = "back"`, `next = null`** с новой порцией в `plan.active[]` (без искусственного потолка в 10 шагов), иначе `status = "stage_done"`, `kind = "stage_done"` |
 | При повторном замере (`cycle_number >= 2`) | `plan_layout_variant` **неизменен**; при `stage_done` и новых релевантных шагах открываются до `2` | `plan_layout_variant` **неизменен**; при `stage_done` и новых релевантных шагах открываются до `10` |
 | Приватность хвоста `pending` | `pending` никогда не отдаётся на клиент | `pending` (сверх открытых `10`) также не отдаётся на клиент |
 
@@ -621,8 +619,8 @@ CREATE TABLE analytics_events (
 13. **Стейт-машина `open_top10`:**
     - старт плана открывает `min(10, K)` карточек (`Plan.active.length <= 10`, `recs_issued_count = K`, хвост `pending` не раскрывается);
     - сохранение результата (`POST /recommendations/{id}/result`) возвращает `kind = "back"`, `next = null`, пока `active` не пуст (без автоподкачки);
-    - завершение всех `10` активных карточек при непустом `pending` открывает следующую порцию `min(10, remaining_pending)` (а при пустом `pending` переводит план в `stage_done`);
-    - лимит `not_fit_left` (макс. 2/мес) и правило `returned` (макс. 1 в работе одновременно) работают идентично `focused_2`.
+    - завершение всех `10` активных карточек при непустом `pending` открывает следующую порцию `min(10, remaining_pending)` и возвращает `kind = "back"`, `next = null` с обновлённым `plan.active[]` (а при пустом `pending` переводит план в `stage_done`);
+    - лимит `not_fit_left` (макс. 2/мес) и правило `returned` (макс. 1 в работе одновременно; при `retry` поверх 10 открытых карточек порции возвращается `11` элементов в `active[]` без сокрытия основной карточки) работают идентично `focused_2`.
 14. **Снимок чек-листа и `verified_completed` на `POST /recommendations/{id}/result`:**
     - `helped` с `3/6` (50,00 %) → `verified_completed = true`;
     - `helped` с `2/6` (33,33 %) → `verified_completed = false` (`fast_skip_count += 1` в `pilot_research_export`);
@@ -630,7 +628,7 @@ CREATE TABLE analytics_events (
     - при редактировании результата (`helped ↔ partial ↔ not_fit`) снимок пересчитывается;
     - `m1_checklist` в `pilot_research_export` учитывает рекомендации с долей отмеченных пунктов `>= 50 %` в `checked_items_json` даже без нажатия кнопки результата.
 15. **Валидация `RecheckIntake` (`PUT /survey/recheck/intake`) и флаги Д30 (`ЛГ-2`):**
-    - отсутствие любого из 4 новых обязательных полей (`external_sources_bucket`, `conflicting_advice`, `started_recs_count`, `sustained_recs_count`) или `sustained_recs_count > started_recs_count` возвращает `422 validation_error`;
+    - отсутствие любого из 2 новых обязательных полей (`external_sources_bucket`, `conflicting_advice`) или недопустимое значение enum возвращает `422 validation_error`;
     - раздельные значения `"2"` и `"3"` в `external_sources_bucket` корректно вычисляют `f30_ext` (`false` для обеих, `true` для `4_6 / 7_plus`) и `f30_total` (`false` для `"2"`, `true` для `"3" / 4_6 / 7_plus`), а `conflicting_advice` (`often | sometimes`) корректно вычисляет `c30`.
 
 ---

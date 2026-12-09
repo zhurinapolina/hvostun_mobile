@@ -13,11 +13,11 @@ info:
     4. **Унифицированная 6-блочная структура рекомендации (`S12`) и подтверждённое выполнение (`M1_verified`)**: каждая рекомендация строго состоит из 6 полей: 1) `title` — название в унифицированном формате (повелительное наклонение), 2) `why_for_dog` — почему важно для этой собаки (коротко), 3) `description` — описание, 4) `checklist` — плоский чек-лист действий (`[{id, text, checked}]`, минимум 2 пункта на активную карточку каталога), по которому считаются `checked / total`, 5) `timeline` — ориентиры по срокам (`string | null`, если `null` — блок скрыт), 6) `criteria` — критерии выполнения (`string[]`). При сохранении результата (`POST /recommendations/{id}/result`) сервер транзакционно сохраняет снимок прогресса чек-листа и флаг `verified_completed` (`status IN ('helped','partial') AND (total = 0 OR pct >= 50.00)`).
     5. **Категории и иллюстрации**: справочник 8 категорий (`categories_catalog`) хранится на сервере; в каждой карточке `RecCard` / `Recommendation` бэкенд присылает `category`, `category_title`, `category_color` (HEX) и `category_image_url` (SVG `cat-*.svg`), а в статьях «Полезного» — `category_color`.
     6. **Месячный лимит «Не подошла»**: не более 2 отложенных рекомендаций за текущий месячный цикл (`not_fit_left: 0..2`). Лимит сбрасывается в 2 после завершения повторной анкеты через 30 дней (`POST /survey/finish` для `cycle_number >= 2`). «Отложить снова» у возвращённой лимит не тратит.
-    7. **Повторный замер через месяц (`vv_r`), UX-Lite (`S8u`) и «Итоги месяца» (`S8d` / `S8c`)**: через 30 дней открывается повторный замер (`recheck_status = due`) с короткой сверкой `vv_r` (включая 4 обязательных поля Д30: `external_sources_bucket`, `conflicting_advice`, `started_recs_count`, `sustained_recs_count <= started_recs_count`, строго на `vv_r`, не на `S8u`). По завершении повторного замера (`cycle_number >= 2`) при `ux_lite_status = pending` бэкенд возвращает `next_screen: "uxlite"` (Вариант А: опрос UX-Lite показывается ДО итогов и ДО экрана тарифов `pay`). При выходе с `S8u` по «Назад» статус остаётся `pending` и на Главной (`S3`) показывается компактная карточка «Оцените «Хвостун»». В отчёте `GET /dynamics/latest` возвращаются баллы по шкале **0–4** (`prev_score`, `curr_score`) и **не более 3 самых значимых доменов** (`changes`, `maxItems: 3`); при `changes = []` фронтенд показывает экран «Нет сильных изменений» (`S8c`).
+    7. **Повторный замер через месяц (`vv_r`), UX-Lite (`S8u`) и «Итоги месяца» (`S8d` / `S8c`)**: через 30 дней открывается повторный замер (`recheck_status = due`) с короткой сверкой `vv_r` (включая 2 обязательных поля Д30 для `ЛГ-2`: `external_sources_bucket` с раздельными `2` и `3` и `conflicting_advice`, строго на `vv_r`, не на `S8u`). По завершении повторного замера (`cycle_number >= 2`) при `ux_lite_status = pending` бэкенд возвращает `next_screen: "uxlite"` (Вариант А: опрос UX-Lite показывается ДО итогов и ДО экрана тарифов `pay`). При выходе с `S8u` по «Назад» статус остаётся `pending` и на Главной (`S3`) показывается компактная карточка «Оцените «Хвостун»». В отчёте `GET /dynamics/latest` возвращаются баллы по шкале **0–4** (`prev_score`, `curr_score`) и **не более 3 самых значимых доменов** (`changes`, `maxItems: 3`); при `changes = []` фронтенд показывает экран «Нет сильных изменений» (`S8c`).
     8. **Раздел «Полезное»** (`/knowledge/articles`, бывшая «База знаний»): доступен сразу после входа по OTP, даже при `profile_status = none`. В пилоте отдаёт 3 курируемые статьи без поиска и фильтра.
     9. **Продление поддержки (`pay` → `wip`)**: 3 равнозначных белых тарифа (`14 дней — 1 490 ₽`, `30 дней — 2 990 ₽`, `90 дней — 6 990 ₽`) в пилоте ведут на заглушку «Сервис в разработке»; платёжного шлюза в пилоте нет, интерес фиксируется событием `POST /events` (`tariff_selected`, `price_rub: 1490 | 2990 | 6990`).
     10. **ИИ-чат**: принимает опциональный контекст (`recommendation`, `article`, `dynamics` — например, по кнопке чата в шапке `S12`) и отдаёт структурированный Markdown; макеты поддерживают типы ответа `answer`, `urgent`, `off_topic`, `no_answer` (конкретные возможности ИИ определяются бэкендом).
-    11. **UX-Lite и обезличенный экспорт пилота `pilot_research_export` (152-ФЗ)**: `POST /feedback/ux-lite` сохраняет сырые баллы `q1_usefulness`, `q2_ease` (`1..5`) и вычисленные шкалы `0..100` (`score_total`, `score_usefulness`, `score_ease`), один раз за `cycle_number` (повторный вызов → `409 ux_lite_already_completed`). В обезличенную выгрузку `pilot_research_export` (одна строка на `dog_pseudo_id`, строгий ITT, без email/IP/ПДн) включаются страта рандомизации, `plan_layout_variant`, `m1_verified`, `m1_checklist`, `m1_started_in_app`, `cr_verified`, `fast_skip_count`, поля Д30 (`external_sources_bucket`, `f30_ext`, `f30_total`, `conflicting_advice`, `c30`, `started_recs_count`, `sustained_recs_count`, `trainer`), баллы C-BARQ и UX-Lite.
+    11. **UX-Lite и обезличенный экспорт пилота `pilot_research_export` (152-ФЗ)**: `POST /feedback/ux-lite` сохраняет сырые баллы `q1_usefulness`, `q2_ease` (`1..5`) и вычисленные шкалы `0..100` (`score_total`, `score_usefulness`, `score_ease`), один раз за `cycle_number` (повторный вызов → `409 ux_lite_already_completed`). В обезличенную выгрузку `pilot_research_export` (одна строка на `dog_pseudo_id`, строгий ITT, без email/IP/ПДн) включаются страта рандомизации, `plan_layout_variant`, `m1_verified`, `m1_checklist`, `m1_started_in_app`, `cr_verified`, `fast_skip_count`, поля `ЛГ-2` (`external_sources_bucket`, `f30_ext`, `f30_total`, `conflicting_advice`, `c30`, `trainer`), баллы C-BARQ и UX-Lite.
 servers:
   - url: /api/v1
 security:
@@ -165,13 +165,13 @@ paths:
 
   /survey/recheck/intake:
     put:
-      summary: Короткая сверка за месяц (vv_r) перед 42 вопросами — включая 4 обязательных поля Д30 (для повторной анкеты cycle_number >= 2)
+      summary: Короткая сверка за месяц (vv_r) перед 42 вопросами — включая 2 обязательных поля Д30 для ЛГ-2 (для повторной анкеты cycle_number >= 2)
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/RecheckIntake"}}}
       responses:
         "204": {description: Сохранено}
-        "422": {description: "Не заполнены обязательные поля Д30 или нарушено правило sustained_recs_count <= started_recs_count — код validation_error", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "422": {description: "Не заполнены обязательные поля Д30 или неверное значение enum — код validation_error", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
   /survey/answers/{question_id}:
     put:
@@ -305,7 +305,7 @@ paths:
 
   /recommendations/{id}/result:
     post:
-      summary: Отметить или изменить результат рекомендации (S13). Транзакционно сохраняет снимок чек-листа и verified_completed; при focused_2 добирает 1 следующую карточку (kind = next), при open_top10 возвращает kind = back, next = null до завершения всех открытых карточек (затем открывает следующую порцию до 10 или stage_done)
+      summary: Отметить или изменить результат рекомендации (S13). Транзакционно сохраняет снимок чек-листа и verified_completed; при focused_2 добирает 1 следующую карточку (kind = next), при open_top10 возвращает kind = back, next = null как при оставшихся открытых карточках, так и при открытии следующей порции до 10 (новая порция приходит в plan.active[]), либо stage_done при пустом pending
       parameters:
         - {$ref: "#/components/parameters/RecId"}
       requestBody:
@@ -555,10 +555,10 @@ components:
           type: object
           additionalProperties: false
           nullable: true
-          description: "Счётчики для единой плашки «План адаптации» на Главной (показываются только «В работе» и «Новые»; до 2 при focused_2, до 10 при open_top10; при plan_status = none равно null)"
+          description: "Счётчики для единой плашки «План адаптации» на Главной (показываются только «В работе» и «Новые»; до 2 основных + 1 возвращённая при focused_2, до 10 основных + 1 возвращённая при open_top10; при plan_status = none равно null)"
           required: [in_progress, new]
           properties:
-            in_progress: {type: integer, minimum: 0, maximum: 10}
+            in_progress: {type: integer, minimum: 0, maximum: 11}
             new: {type: integer, minimum: 0, maximum: 10}
         recheck_status: {type: string, enum: [none, due, started, done], description: "due — прошло >= 30 дней с прошлой анкеты, показываем мотивацию замера"}
         recheck_due_at: {type: string, format: date-time, nullable: true}
@@ -669,8 +669,8 @@ components:
     RecheckIntake:
       type: object
       additionalProperties: false
-      required: [weight_kg, neutered, trainer, external_sources_bucket, conflicting_advice, started_recs_count, sustained_recs_count]
-      description: "Короткая сверка за месяц (экран vv_r, хранится в survey_cycles.intake_json). Сервер проверяет sustained_recs_count <= started_recs_count (иначе 422 validation_error)"
+      required: [weight_kg, neutered, trainer, external_sources_bucket, conflicting_advice]
+      description: "Короткая сверка за месяц (экран vv_r, хранится в survey_cycles.intake_json) с 2 обязательными нейтральными полями Д30 для ЛГ-2 (строго на vv_r, не на S8u UX-Lite)"
       properties:
         weight_kg: {type: number, exclusiveMinimum: 0}
         neutered: {type: boolean}
@@ -683,16 +683,6 @@ components:
           type: string
           enum: [often, sometimes, "no", single_or_none]
           description: "Противоречили ли советы друг другу за последние 30 дней (c30 = often | sometimes)"
-        started_recs_count:
-          type: integer
-          minimum: 0
-          maximum: 10
-          description: "Сколько рекомендаций из плана «Хвостуна» начали пробовать на практике за 30 дней (значение 10 в UI подписано «10 и более»)"
-        sustained_recs_count:
-          type: integer
-          minimum: 0
-          maximum: 10
-          description: "Сколько из них довели до устойчивого выполнения (обязательно sustained_recs_count <= started_recs_count)"
         note: {type: string, maxLength: 2000}
 
     Survey:
@@ -828,8 +818,8 @@ components:
         not_fit_left: {type: integer, minimum: 0, maximum: 2, description: "Остаток пропусков «Не подошла» в текущем месяце (сбрасывается в 2 после повторной анкеты)"}
         active:
           type: array
-          maxItems: 10
-          description: "До 2 активных рекомендаций при plan_layout_variant = focused_2 и до 10 при open_top10 (статус new или in_progress; возвращённая с returned=true идёт первой). Хвост pending никогда не возвращается"
+          maxItems: 11
+          description: "До 2 основных активных рекомендаций при plan_layout_variant = focused_2 и до 10 при open_top10, плюс максимум 1 возвращённая (returned=true, идёт первой), итого до 3 / до 11 элементов (статус new или in_progress). Хвост pending никогда не возвращается"
           items: {$ref: "#/components/schemas/RecCard"}
         passed:
           type: array
@@ -893,7 +883,10 @@ components:
       additionalProperties: false
       required: [kind, plan]
       properties:
-        kind: {type: string, enum: [next, back, preparing, stage_done, edited]}
+        kind:
+          type: string
+          enum: [next, back, preparing, stage_done, edited]
+          description: "next — выдана 1 следующая карточка в focused_2 (next != null); back — возврат в план без модальной шторки (в open_top10 и при оставшихся открытых, и при открытии следующей порции до 10 карточек в plan.active[], next = null); stage_done — активных и pending не осталось; edited — изменена оценка у пройденной"
         next: {allOf: [{$ref: "#/components/schemas/RecCard"}], nullable: true}
         plan: {$ref: "#/components/schemas/Plan"}
 
