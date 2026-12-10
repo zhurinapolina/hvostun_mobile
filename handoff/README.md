@@ -44,7 +44,7 @@
 | [`s2-rate-limit.html`](screens/s2-rate-limit.html) | S2a · Слишком много попыток (E3) | `s2` |
 | [`s2-session-expired.html`](screens/s2-session-expired.html) | S2a · Сессия закончилась (E5) | `s2` |
 | [`s2-onb-1.html`](screens/s2-onb-1.html) | Поддержка 1/3 · У собаки теперь есть дом | `onb:1` |
-| [`s2-onb-2.html`](screens/s2-onb-2.html) | Поддержка 2/3 · Уставать и сомневаться — нормально | `onb:2` |
+| [`s2-onb-2.html`](screens/s2-onb-2.html) | Поддержка 2/3 · Тревожиться — нормально | `onb:2` |
 | [`s2-onb-3.html`](screens/s2-onb-3.html) | Поддержка 3/3 · Пойдём маленькими шагами | `onb:3` |
 
 ### Ошибки
@@ -179,7 +179,6 @@
 | [`s13-result-edit.html`](screens/s13-result-edit.html) | S13 · Изменение результата у пройденной | `rec` |
 | [`s13-confirm-next.html`](screens/s13-confirm-next.html) | S13 · Подтверждение: открыта следующая рекомендация | `rec` |
 | [`s13-confirm-notfit.html`](screens/s13-confirm-notfit.html) | S13 · Подтверждение после «Не подошла» с комментарием | `rec` |
-| [`s13-confirm-back.html`](screens/s13-confirm-back.html) | S13 · Подтверждение: возвращаемся к активной рекомендации | `rec` |
 | [`s14-final.html`](screens/s14-final.html) | S14 · Прошёл месяц (со сводкой оценённых рекомендаций) | `s14` |
 | [`s14-final-zero.html`](screens/s14-final-zero.html) | S14 · Прошёл месяц (0 выполненных — без плиток 0 / 0 / 0) | `s14` |
 

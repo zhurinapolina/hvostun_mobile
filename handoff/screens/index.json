@@ -65,7 +65,7 @@
  },
  {
   "id": "s2-onb-2",
-  "title": "Поддержка 2/3 · Уставать и сомневаться — нормально",
+  "title": "Поддержка 2/3 · Тревожиться — нормально",
   "group": "Вход и онбординг",
   "size": "390 × 844",
   "file": "screens/s2-onb-2.html",
@@ -821,14 +821,6 @@
   "group": "Результат",
   "size": "390 × 844",
   "file": "screens/s13-confirm-notfit.html",
-  "route": "rec"
- },
- {
-  "id": "s13-confirm-back",
-  "title": "S13 · Подтверждение: возвращаемся к активной рекомендации",
-  "group": "Результат",
-  "size": "390 × 844",
-  "file": "screens/s13-confirm-back.html",
   "route": "rec"
  },
  {

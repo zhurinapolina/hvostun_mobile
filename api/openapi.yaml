@@ -8,12 +8,12 @@ info:
 
     Ключевые архитектурные инварианты Пилота v2 (`v2.3.0`):
     1. **Вход и открытая регистрация по Email OTP**: паролей нет. Если email новый — создаётся пользователь с `onboarding_completed = false` (показываются 3 стартовых экрана поддержки «Вы взяли собаку»). При первом входе дополнительно сохраняется first-touch атрибуция (`utm_source`, `utm_medium`, `utm_campaign`, `partner_code`) и когорта (`pilot | paid_partner | organic`).
-    2. **Профиль собаки (`S4` / `S4b`)**: заполняется один раз; в пилоте v2 редактирование сохранённого профиля (`status = done`) закрыто (`S4b` только чтение). Вес, стерилизация, работа со специалистом и 4 нейтральных поля Д30 обновляются через повторную сверку за месяц (`PUT /survey/recheck/intake`).
+    2. **Профиль собаки (`S4` / `S4b`)**: заполняется один раз; в пилоте v2 редактирование сохранённого профиля (`status = done`) закрыто (`S4b` только чтение). Вес, стерилизация, работа со специалистом и 2 обязательных поля Д30 обновляются через повторную сверку за месяц (`PUT /survey/recheck/intake`).
     3. **Прогрессивная очередь из 30–40 рекомендаций и серверная стратифицированная рандомизация `ЛГ-1` (`focused_2 | open_top10`)**: очередь ранжируется на сервере (`recs_issued_count = K`). На `POST /survey/finish` (`cycle_number = 1`) для `cohort IN ('pilot', 'paid_partner')` детерминированной блочной рандомизацией `{4, 6}` по стратам `cohort:source:experience` назначается `plan_layout_variant` (`focused_2` — до 2 активных слотов с автоподкачкой по 1 карточке; `open_top10` — сразу до 10 открытых карточек без автоподкачки по 1 и с выдачей следующей порции до 10 после завершения всех открытых). Для `cohort = 'organic'` всегда назначается `focused_2` без расхода слотов блоков. Хвост `pending` клиенту не отдаётся.
     4. **Унифицированная 6-блочная структура рекомендации (`S12`) и подтверждённое выполнение (`M1_verified`)**: каждая рекомендация строго состоит из 6 полей: 1) `title` — название в унифицированном формате (повелительное наклонение), 2) `why_for_dog` — почему важно для этой собаки (коротко), 3) `description` — описание, 4) `checklist` — плоский чек-лист действий (`[{id, text, checked}]`, минимум 2 пункта на активную карточку каталога), по которому считаются `checked / total`, 5) `timeline` — ориентиры по срокам (`string | null`, если `null` — блок скрыт), 6) `criteria` — критерии выполнения (`string[]`). При сохранении результата (`POST /recommendations/{id}/result`) сервер транзакционно сохраняет снимок прогресса чек-листа и флаг `verified_completed` (`status IN ('helped','partial') AND (total = 0 OR pct >= 50.00)`).
     5. **Категории и иллюстрации**: справочник 8 категорий (`categories_catalog`) хранится на сервере; в каждой карточке `RecCard` / `Recommendation` бэкенд присылает `category`, `category_title`, `category_color` (HEX) и `category_image_url` (SVG `cat-*.svg`), а в статьях «Полезного» — `category_color`.
     6. **Месячный лимит «Не подошла»**: не более 2 отложенных рекомендаций за текущий месячный цикл (`not_fit_left: 0..2`). Лимит сбрасывается в 2 после завершения повторной анкеты через 30 дней (`POST /survey/finish` для `cycle_number >= 2`). «Отложить снова» у возвращённой лимит не тратит.
-    7. **Повторный замер через месяц (`vv_r`), UX-Lite (`S8u`) и «Итоги месяца» (`S8d` / `S8c`)**: через 30 дней открывается повторный замер (`recheck_status = due`) с короткой сверкой `vv_r` (включая 2 обязательных поля Д30 для `ЛГ-2`: `external_sources_bucket` с раздельными `2` и `3` и `conflicting_advice`, строго на `vv_r`, не на `S8u`). По завершении повторного замера (`cycle_number >= 2`) при `ux_lite_status = pending` бэкенд возвращает `next_screen: "uxlite"` (Вариант А: опрос UX-Lite показывается ДО итогов и ДО экрана тарифов `pay`). При выходе с `S8u` по «Назад» статус остаётся `pending` и на Главной (`S3`) показывается компактная карточка «Оцените «Хвостун»». В отчёте `GET /dynamics/latest` возвращаются баллы по шкале **0–4** (`prev_score`, `curr_score`) и **не более 3 самых значимых доменов** (`changes`, `maxItems: 3`); при `changes = []` фронтенд показывает экран «Нет сильных изменений» (`S8c`).
+    7. **Повторный замер через месяц (`vv_r`), UX-Lite (`S8u`) и «Итоги месяца» (`S8d` / `S8c`)**: через 30 дней открывается повторный замер (`recheck_status = due`) с короткой сверкой `vv_r` (включая 2 обязательных поля Д30 для `ЛГ-2`: `external_sources_bucket` с раздельными `2` и `3` и `conflicting_advice`, строго на `vv_r`, не на `S8u`). По завершении повторного замера (`cycle_number >= 2`) при `ux_lite_status = pending` бэкенд возвращает `next_screen: "uxlite"` (Вариант А: опрос UX-Lite показывается ДО итогов и ДО экрана тарифов `pay`). При выходе с `S8u` по «Назад» статус остаётся `pending` и на Главной (`S3`) показывается компактная карточка «Оцените «Хвостун»». В отчёте `GET /dynamics/latest` возвращаются баллы по шкале **0–4** (`prev_score`, `curr_score` — для позитивно названных доменов таких как «Спокойствие, когда остаётся одна/один» и «Контакт и обучаемость» в инвертированной шкале роста, чтобы улучшение шло вверх), флаг направления `direction` (`improved` → «Стало спокойнее», `attention` → «Требует внимания») и **не более 3 самых значимых доменов** (`changes`, `maxItems: 3`); при `changes = []` фронтенд показывает экран «Нет сильных изменений» (`S8c`).
     8. **Раздел «Полезное»** (`/knowledge/articles`, бывшая «База знаний»): доступен сразу после входа по OTP, даже при `profile_status = none`. В пилоте отдаёт 3 курируемые статьи без поиска и фильтра.
     9. **Продление поддержки (`pay` → `wip`)**: 3 равнозначных белых тарифа (`14 дней — 1 490 ₽`, `30 дней — 2 990 ₽`, `90 дней — 6 990 ₽`) в пилоте ведут на заглушку «Сервис в разработке»; платёжного шлюза в пилоте нет, интерес фиксируется событием `POST /events` (`tariff_selected`, `price_rub: 1490 | 2990 | 6990`).
     10. **ИИ-чат**: принимает опциональный контекст (`recommendation`, `article`, `dynamics` — например, по кнопке чата в шапке `S12`) и отдаёт структурированный Markdown; макеты поддерживают типы ответа `answer`, `urgent`, `off_topic`, `no_answer` (конкретные возможности ИИ определяются бэкендом).
@@ -84,23 +84,25 @@ paths:
                 type: object
                 required: [is_new_user, me]
                 properties:
-                  is_new_user: {type: boolean, description: "true при первой регистрации; фронтенд открывает онбординг поддержки onb:1..3"}
+                  is_new_user: {type: boolean, description: "true только при создании нового аккаунта (первая регистрация); для показа онбординга onb:1..3 фронтенд ориентируется на !me.onboarding_completed"}
                   session_token: {type: string, description: "Опциональный Bearer-токен для мобильных клиентов"}
                   me: {$ref: "#/components/schemas/Me"}
-        "401": {description: "Неверный или истёкший код — ошибка E2", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
-        "429": {description: "Превышено число попыток ввода — ошибка E3", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "401": {description: "Неверный или истёкший код — ошибка E2 (фронтенд различает E2 и E5 по полю code, не делая редирект на S2a при E2)", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "429": {description: "Превышено число попыток ввода (5 неверных попыток на код) — ошибка E3", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
   /auth/logout:
     post:
       summary: Выйти из аккаунта (S4b, «Выйти»)
       responses:
         "204": {description: Сессия закрыта}
+        "401": {$ref: "#/components/responses/Unauthorized"}
 
   /onboarding/complete:
     post:
       summary: Отметить прохождение или пропуск 3 стартовых экранов поддержки («Вы взяли собаку»)
       responses:
         "200": {description: Статус обновлён, content: {application/json: {schema: {$ref: "#/components/schemas/Me"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
 
   /me:
     get:
@@ -122,6 +124,7 @@ paths:
         content: {application/json: {schema: {$ref: "#/components/schemas/ProfileInput"}}}
       responses:
         "200": {description: "Сохранено, profile_status = done", content: {application/json: {schema: {$ref: "#/components/schemas/Profile"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
         "409": {description: "Профиль уже заполнен; в пилоте v2 редактирование закрыто — код profile_already_completed", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
         "422": {description: Ошибки по полям формы, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
@@ -133,24 +136,28 @@ paths:
         content: {application/json: {schema: {$ref: "#/components/schemas/ProfileDraftInput"}}}
       responses:
         "204": {description: Черновик сохранён}
+        "401": {$ref: "#/components/responses/Unauthorized"}
 
   /survey:
     get:
       summary: Текущая анкета C-BARQ (первичная или повторная за месяц), ответы и дальняя позиция
       responses:
         "200": {description: Состояние анкеты, content: {application/json: {schema: {$ref: "#/components/schemas/Survey"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
 
   /survey/start:
     post:
       summary: Начать первичную анкету C-BARQ (S5, cycle_number = 1)
       responses:
         "200": {description: Анкета начата, content: {application/json: {schema: {$ref: "#/components/schemas/Survey"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
 
   /survey/recheck/start:
     post:
       summary: Начать повторную анкету через 30 дней (S5-месяц, cycle_number >= 2, без длинного Введения)
       responses:
         "200": {description: Повторная анкета начата, content: {application/json: {schema: {$ref: "#/components/schemas/Survey"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
         "409": {description: "Повторная анкета ещё не подошла по сроку (recheck_not_due)", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
   /survey/intake:
@@ -161,6 +168,7 @@ paths:
         content: {application/json: {schema: {$ref: "#/components/schemas/SurveyIntake"}}}
       responses:
         "204": {description: Сохранено}
+        "401": {$ref: "#/components/responses/Unauthorized"}
         "422": {description: Не заполнены обязательные поля, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
   /survey/recheck/intake:
@@ -171,6 +179,7 @@ paths:
         content: {application/json: {schema: {$ref: "#/components/schemas/RecheckIntake"}}}
       responses:
         "204": {description: Сохранено}
+        "401": {$ref: "#/components/responses/Unauthorized"}
         "422": {description: "Не заполнены обязательные поля Д30 или неверное значение enum — код validation_error", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
   /survey/answers/{question_id}:
@@ -189,6 +198,7 @@ paths:
                 value: {type: string, enum: ["0", "1", "2", "3", "4", "X"], description: "0..4 — выраженность/частота, X — не наблюдалось (-999 в скоринге)"}
       responses:
         "204": {description: Сохранено}
+        "401": {$ref: "#/components/responses/Unauthorized"}
 
   /survey/free/{section}:
     put:
@@ -197,9 +207,10 @@ paths:
         - {name: section, in: path, required: true, schema: {type: integer, minimum: 2, maximum: 8}}
       requestBody:
         required: true
-        content: {application/json: {schema: {type: object, properties: {text: {type: string, maxLength: 2000}}}}}
+        content: {application/json: {schema: {type: object, properties: {text: {type: string, maxLength: 2000, nullable: true}}}}}
       responses:
         "204": {description: Сохранено}
+        "401": {$ref: "#/components/responses/Unauthorized"}
 
   /survey/position:
     put:
@@ -209,6 +220,7 @@ paths:
         content: {application/json: {schema: {type: object, required: [position], properties: {position: {$ref: "#/components/schemas/SurveyPosition"}}}}}
       responses:
         "204": {description: Сохранено}
+        "401": {$ref: "#/components/responses/Unauthorized"}
 
   /survey/finish:
     post:
@@ -225,6 +237,8 @@ paths:
                   cycle_number: {type: integer, example: 1}
                   next_screen: {type: string, enum: [portrait, uxlite, dynamics], description: "portrait для 1-й анкеты (S8), uxlite для повторной при ux_lite_status = pending (S8u → S8d/S8c), dynamics если UX-Lite за этот цикл уже завершён"}
                   me: {$ref: "#/components/schemas/Me"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "409": {description: "Анкета не начата или уже завершена", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
         "422": {description: Не все 42 вопроса или обязательные поля заполнены, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
   /portrait:
@@ -232,18 +246,29 @@ paths:
       summary: Портрет собаки (S8, S4b). Пока status = building, фронтенд опрашивает каждые 2 с
       responses:
         "200": {description: Портрет или статус сборки, content: {application/json: {schema: {$ref: "#/components/schemas/Portrait"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
 
   /portrait/retry:
     post:
       summary: Повторить сборку портрета при сбое LLM (S8, S3-D)
       responses:
         "202": {description: Повторная сборка запущена}
+        "401": {$ref: "#/components/responses/Unauthorized"}
 
   /dynamics/latest:
     get:
       summary: Итоги месяца (S8d / S8c) — сравнение анкет по 15 доменам C-BARQ в шкале 0–4 (максимум 3 значимых домена; критерий значимости определяет бэкенд)
       responses:
-        "200": {description: Отчёт динамики за месяц, content: {application/json: {schema: {$ref: "#/components/schemas/DynamicsReport"}}}}
+        "200": {description: Отчёт динамики за месяц или статус сборки, content: {application/json: {schema: {$ref: "#/components/schemas/DynamicsReport"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {description: Повторных анкет ещё не было, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+
+  /dynamics/retry:
+    post:
+      summary: Повторить сборку отчёта динамики за месяц при сбое LLM (status = failed)
+      responses:
+        "202": {description: Повторная сборка отчёта динамики запущена}
+        "401": {$ref: "#/components/responses/Unauthorized"}
         "404": {description: Повторных анкет ещё не было, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
   /dynamics:
@@ -257,12 +282,15 @@ paths:
               schema:
                 type: array
                 items: {$ref: "#/components/schemas/DynamicsSummaryItem"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
 
   /plan:
     get:
       summary: План адаптации (S9, единая плашка «План адаптации» на Главной E / E-месяц / F). Возвращает до 2 активных рекомендаций (focused_2) или до 10 (open_top10) и пройденные, без хвоста pending
       responses:
         "200": {description: Состояние плана, content: {application/json: {schema: {$ref: "#/components/schemas/Plan"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {description: "План ещё не сформирован (plan_status = none)", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
   /recommendations/{id}:
     get:
@@ -271,6 +299,7 @@ paths:
         - {$ref: "#/components/parameters/RecId"}
       responses:
         "200": {description: Рекомендация, content: {application/json: {schema: {$ref: "#/components/schemas/Recommendation"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
         "404": {description: Рекомендация не найдена или ещё не выдана пользователю, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
   /recommendations/{id}/take:
@@ -280,6 +309,9 @@ paths:
         - {$ref: "#/components/parameters/RecId"}
       responses:
         "200": {description: Обновлённая рекомендация, content: {application/json: {schema: {$ref: "#/components/schemas/Recommendation"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {description: Рекомендация не найдена или ещё не выдана, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "409": {description: "Рекомендация не в статусе new — код not_in_progress", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
   /recommendations/{id}/items/{item_id}:
     put:
@@ -301,11 +333,12 @@ paths:
                 properties:
                   checked: {type: integer}
                   total: {type: integer}
+        "401": {$ref: "#/components/responses/Unauthorized"}
         "409": {description: "Рекомендация не в работе — код not_in_progress", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
   /recommendations/{id}/result:
     post:
-      summary: Отметить или изменить результат рекомендации (S13). Транзакционно сохраняет снимок чек-листа и verified_completed; при focused_2 добирает 1 следующую карточку (kind = next), при open_top10 возвращает kind = back, next = null как при оставшихся открытых карточках, так и при открытии следующей порции до 10 (новая порция приходит в plan.active[]), либо stage_done при пустом pending
+      summary: Отметить или изменить результат рекомендации (S13). Транзакционно сохраняет снимок чек-листа и verified_completed; при focused_2 добирает 1 следующую карточку (kind = next) если основных активных < 2, при open_top10 возвращает kind = back, next = null как при оставшихся открытых карточках, так и при открытии следующей порции до 10 (новая порция приходит в plan.active[]), либо stage_done при пустом pending. Для возвращённой карточки (returned = true) отложение делается только через POST /postpone
       parameters:
         - {$ref: "#/components/parameters/RecId"}
       requestBody:
@@ -317,27 +350,31 @@ paths:
               required: [status]
               properties:
                 status: {type: string, enum: [helped, partial, not_fit]}
-                comment: {type: string, maxLength: 500}
+                comment: {type: string, maxLength: 500, nullable: true}
       responses:
         "200": {description: Исход и следующая карточка, content: {application/json: {schema: {$ref: "#/components/schemas/ResultOutcome"}}}}
-        "409": {description: "Месячный лимит «Не подошла» (2 в месяц) исчерпан — код not_fit_limit", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "409": {description: "Месячный лимит «Не подошла» исчерпан (not_fit_limit) либо недопустимый переход статуса (not_in_progress — например, helped/partial для new или not_fit для returned)", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
   /recommendations/{id}/retry:
     post:
-      summary: Вернуть отложенную рекомендацию в работу («Попробовать ещё раз»)
+      summary: Вернуть отложенную рекомендацию в работу («Попробовать ещё раз»). Если план был в stage_done, переводит plan.status обратно в active
       parameters:
         - {$ref: "#/components/parameters/RecId"}
       responses:
         "200": {description: Обновлённая рекомендация, content: {application/json: {schema: {$ref: "#/components/schemas/Recommendation"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
         "409": {description: "Другая возвращённая рекомендация уже находится в работе — код retry_already_active", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
   /recommendations/{id}/postpone:
     post:
-      summary: «Отложить снова» у возвращённой рекомендации (не расходует месячный лимит not_fit_left)
+      summary: «Отложить снова» у возвращённой рекомендации (не расходует месячный лимит not_fit_left; если других активных и pending нет, возвращает plan.status в stage_done)
       parameters:
         - {$ref: "#/components/parameters/RecId"}
       responses:
         "200": {description: Обновлённая рекомендация, content: {application/json: {schema: {$ref: "#/components/schemas/Recommendation"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "409": {description: "Рекомендация не находится в режиме возвращённой в работе — код not_in_progress", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
   /knowledge/articles:
     get:
@@ -366,6 +403,7 @@ paths:
                   articles:
                     type: array
                     items: {$ref: "#/components/schemas/KnowledgeArticleCard"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
 
   /knowledge/articles/{id}:
     get:
@@ -374,6 +412,7 @@ paths:
         - {name: id, in: path, required: true, schema: {type: string}}
       responses:
         "200": {description: Статья целиком, content: {application/json: {schema: {$ref: "#/components/schemas/KnowledgeArticle"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
         "404": {description: Статья не найдена, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
   /chat/messages:
@@ -393,6 +432,7 @@ paths:
                 properties:
                   messages: {type: array, items: {$ref: "#/components/schemas/ChatMessage"}}
                   starters: {type: array, items: {type: string}, description: "Опционально (в пилоте v2 не отображаются на экране чата)"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
     post:
       summary: Отправить вопрос в ИИ-чат (с учётом профиля, портрета и опциональной прикреплённой темы)
       requestBody:
@@ -414,15 +454,19 @@ paths:
               schema:
                 type: array
                 items: {$ref: "#/components/schemas/ChatMessage"}
-        "504": {description: "Таймаут ответа LLM — код ошибки E24", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "502": {description: "Сбой доставки/ответа upstream — код ошибки E14 (клиент также использует E14 при локальном обрыве сети)", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "504": {description: "Таймаут ответа LLM — код ошибки E24 (возвращает message_id сохранённого сообщения пользователя для «Удалить» или повторного запроса с тем же client_id)", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
   /chat/messages/{id}:
     delete:
-      summary: Удалить неотправленное/ошибочное сообщение
+      summary: Удалить сообщение пользователя после таймаута 504 E24 (принимает message_id или client_id; при локальном сетевом сбое E14 удаляется только на клиенте)
       parameters:
         - {name: id, in: path, required: true, schema: {type: string}}
       responses:
         "204": {description: Удалено}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {description: Сообщение не найдено, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
   /chat/messages/{id}/feedback:
     put:
@@ -437,9 +481,10 @@ paths:
               type: object
               properties:
                 rating: {type: string, enum: [up, down], nullable: true}
-                comment: {type: string, maxLength: 500}
+                comment: {type: string, maxLength: 500, nullable: true}
       responses:
         "204": {description: Оценка сохранена}
+        "401": {$ref: "#/components/responses/Unauthorized"}
 
   /feedback/ux-lite:
     post:
@@ -469,9 +514,8 @@ paths:
       summary: Записать продуктовое событие аналитики (включая tariff_selected и события UX-Lite)
       description: |
         Ключевые события Пилота v2:
-        - `ux_lite_viewed`: `{"cycle_number": 2, "entry_point": "post_recheck" | "home_card"}`
-        - `ux_lite_submitted`: `{"cycle_number": 2, "q1_usefulness": 1..5, "q2_ease": 1..5, "score_total": 0..100, "score_usefulness": 0..100, "score_ease": 0..100}`
-        - `ux_lite_skipped`: `{"cycle_number": 2, "entry_point": "post_recheck" | "home_card"}`
+        - `ux_lite_viewed`: `{"cycle_number": 2, "entry_point": "post_recheck" | "home_card"}` (отправляет клиент при открытии `S8u`)
+        - `ux_lite_submitted` и `ux_lite_skipped`: пишутся в `analytics_events` **автоматически на сервере** внутри `POST /feedback/ux-lite` (клиенту не нужно дублировать их через `POST /events`)
         - `tariff_selected`: `{"period_days": 14 | 30 | 90, "price_rub": 1490 | 2990 | 6990}`
       requestBody:
         required: true
@@ -480,6 +524,7 @@ paths:
             schema: {$ref: "#/components/schemas/EventInput"}
       responses:
         "204": {description: Принято}
+        "401": {$ref: "#/components/responses/Unauthorized"}
 
 components:
   securitySchemes:
@@ -487,6 +532,7 @@ components:
       type: apiKey
       in: cookie
       name: hvostun_session
+      description: "HttpOnly Secure SameSite=Lax cookie. Для изменяющих запросов (POST/PUT/DELETE) сервер дополнительно проверяет заголовок Origin/Referer (или X-Requested-With) для защиты от межподдоменного CSRF"
     bearerAuth:
       type: http
       scheme: bearer
@@ -648,7 +694,7 @@ components:
     SurveyPosition:
       type: string
       nullable: true
-      description: "vv — Введение (цикл 1); rv — Сверка за месяц (цикл >= 2); in:N — вступление раздела N; q:N — вопрос N (1–42); fr:N — свободный ответ N; pb:N — перебивка N"
+      description: "vv — Введение (цикл 1); rv — Сверка за месяц (цикл >= 2, шаблон экрана vv_r); in:N — вступление раздела N; q:N — вопрос N (1–42); fr:N — свободный ответ N; pb:N — перебивка N"
       example: "q:12"
 
     SurveyIntake:
@@ -661,18 +707,18 @@ components:
         neutered: {type: boolean}
         shelter_stay: {type: string, enum: [under_1m, 1_6m, 6_12m, 1_3y, over_3y, born_in_shelter, unknown], nullable: true, description: "Обязательно только при profile.origin = shelter"}
         breed: {type: string, enum: [mixed, purebred]}
-        weight_kg: {type: number, exclusiveMinimum: 0}
+        weight_kg: {type: number, minimum: 0, exclusiveMinimum: true}
         height_cm: {type: integer, minimum: 1}
-        history: {type: string, maxLength: 2000}
+        history: {type: string, maxLength: 2000, nullable: true}
         trainer: {type: string, enum: ["no", once, regular]}
 
     RecheckIntake:
       type: object
       additionalProperties: false
       required: [weight_kg, neutered, trainer, external_sources_bucket, conflicting_advice]
-      description: "Короткая сверка за месяц (экран vv_r, хранится в survey_cycles.intake_json) с 2 обязательными нейтральными полями Д30 для ЛГ-2 (строго на vv_r, не на S8u UX-Lite)"
+      description: "Короткая сверка за месяц (экран vv_r, позиция rv, хранится в survey_cycles.intake_json) с 2 обязательными нейтральными полями Д30 для ЛГ-2 (строго на vv_r, не на S8u UX-Lite)"
       properties:
-        weight_kg: {type: number, exclusiveMinimum: 0}
+        weight_kg: {type: number, minimum: 0, exclusiveMinimum: true}
         neutered: {type: boolean}
         trainer: {type: string, enum: ["no", once, regular]}
         external_sources_bucket:
@@ -683,7 +729,7 @@ components:
           type: string
           enum: [often, sometimes, "no", single_or_none]
           description: "Противоречили ли советы друг другу за последние 30 дней (c30 = often | sometimes)"
-        note: {type: string, maxLength: 2000}
+        note: {type: string, maxLength: 2000, nullable: true}
 
     Survey:
       type: object
@@ -694,8 +740,8 @@ components:
         is_recheck: {type: boolean}
         status: {type: string, enum: [none, started, done]}
         position: {$ref: "#/components/schemas/SurveyPosition"}
-        intake: {$ref: "#/components/schemas/SurveyIntake"}
-        recheck_intake: {$ref: "#/components/schemas/RecheckIntake"}
+        intake: {allOf: [{$ref: "#/components/schemas/SurveyIntake"}], nullable: true}
+        recheck_intake: {allOf: [{$ref: "#/components/schemas/RecheckIntake"}], nullable: true}
         answers: {type: object, additionalProperties: {type: string}}
         free: {type: object, additionalProperties: {type: string}}
 
@@ -725,15 +771,16 @@ components:
       properties:
         code: {$ref: "#/components/schemas/DomainCode"}
         title: {type: string, example: "Спокойствие, когда остаётся одна"}
-        direction: {type: string, enum: [improved, attention], description: "improved при значимом снижении напряжения; attention при значимом росте"}
-        prev_score: {type: number, minimum: 0, maximum: 4, example: 3.4, description: "Средний балл предыдущего замера в шкале 0–4"}
-        curr_score: {type: number, minimum: 0, maximum: 4, example: 2.1, description: "Средний балл текущего замера в шкале 0–4"}
-        delta: {type: number, example: -1.3, description: "curr_score - prev_score в шкале 0–4"}
+        direction: {type: string, enum: [improved, attention], description: "improved — позитивный сдвиг (в UI: «Стало спокойнее»); attention — рост напряжения или снижение позитивного показателя (в UI: «Требует внимания»)"}
+        prev_score: {type: number, minimum: 0, maximum: 4, example: 0.6, description: "Балл предыдущего замера в шкале отображения 0–4 (для позитивно названных доменов — Separation_related_behavior и Trainability — инвертируется как 4 - score, чтобы рост числа означал улучшение)"}
+        curr_score: {type: number, minimum: 0, maximum: 4, example: 1.9, description: "Балл текущего замера в шкале отображения 0–4 (в полярности названия домена)"}
+        delta: {type: number, example: 1.3, description: "curr_score - prev_score в шкале отображения 0–4"}
 
     DynamicsReport:
       type: object
       additionalProperties: false
-      required: [status, cycle_number, prev_date, curr_date, summary, unchanged_count, changes]
+      required: [status]
+      description: "Отчёт динамики за месяц. При status = building или failed возвращается только status; при status = ready присутствуют все поля отчёта"
       properties:
         status: {type: string, enum: [building, ready, failed]}
         cycle_number: {type: integer, example: 2}
@@ -874,7 +921,7 @@ components:
                 take: {type: boolean}
                 check: {type: boolean}
                 result: {type: boolean}
-                not_fit: {type: boolean}
+                not_fit: {type: boolean, description: "false при not_fit_left = 0 либо при returned = true (у возвращённой карточки для отложения используется только postpone)"}
                 retry: {type: boolean}
                 postpone: {type: boolean}
 
@@ -886,7 +933,7 @@ components:
         kind:
           type: string
           enum: [next, back, preparing, stage_done, edited]
-          description: "next — выдана 1 следующая карточка в focused_2 (next != null); back — возврат в план без модальной шторки (в open_top10 и при оставшихся открытых, и при открытии следующей порции до 10 карточек в plan.active[], next = null); stage_done — активных и pending не осталось; edited — изменена оценка у пройденной"
+          description: "next — выдана 1 следующая карточка в focused_2 (next != null); back — возврат в план с уведомлением без модальной шторки (в open_top10, при завершении возвращённой карточки поверх заполненных слотов focused_2, а также при открытии следующей порции до 10 карточек в plan.active[], next = null); stage_done — активных и pending не осталось; edited — изменена оценка у пройденной"
         next: {allOf: [{$ref: "#/components/schemas/RecCard"}], nullable: true}
         plan: {$ref: "#/components/schemas/Plan"}
 
@@ -943,6 +990,7 @@ components:
         role: {type: string, enum: [user, assistant]}
         text: {type: string, description: "Markdown-разметка (абзацы, жирный, маркированные списки)"}
         kind: {type: string, enum: [answer, off_topic, no_answer, urgent], nullable: true}
+        status: {type: string, enum: [ok, timeout], description: "Статус сообщения пользователя: ok (по умолчанию) или timeout после 504 E24 без ответа ассистента"}
         context: {$ref: "#/components/schemas/ChatContext"}
         rating: {type: string, enum: [up, down], nullable: true}
         created_at: {type: string, format: date-time}
@@ -972,4 +1020,5 @@ components:
           description: "Код ошибки: E2 (неверный OTP), E3 (rate limit), E5 (сессия истекла), E6 (сервис недоступен), E14/E24 (чат), profile_already_completed, not_fit_limit, retry_already_active, not_in_progress, recheck_not_due, ux_lite_already_completed, validation_error, not_found"
         message: {type: string}
         retry_after_sec: {type: integer, nullable: true}
+        message_id: {type: string, nullable: true, description: "ID сохранённого сообщения пользователя при 504 E24 (для вызова DELETE /chat/messages/{id})"}
         fields: {type: object, additionalProperties: {type: string}}

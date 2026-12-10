@@ -13,12 +13,12 @@ const LONG='Барбарисочка Лапушка Длинноим';
 const LONGMSG='Собака '+'очень'.repeat(40)+' долго не спит ночью, когда остаётся одна, и скулит под дверью уже вторую неделю подряд';
 const P=()=>window.__p;
 const filled=()=>({name:'Джесси',age:'6–12 месяцев',sex:'девочка',date:'05.11.2026',from:'из приюта',first:'нет, раньше были собаки'});
-function base(o){const s={email:'anna@mail.ru',onbDone:true,profile:'none',survey:'none',recheck:'none',uxLiteStatus:'none',uxLite:{q1:null,q2:null},uxLiteEntry:'post_recheck',events:[],draft:{},pos:'aq:vv',ans:{},vv:{},free:{},rv:{w:'25,5',neutered:'да',trainer:'no',external_sources_bucket:null,conflicting_advice:null,note:''},rans:{},rfree:{},chat:[],greeted:false,chatTopic:null,kbCat:'all',kbQ:'',kbId:'kb-3-3-3',planVariant:'focused_2',plan:P().newPlan(),planFlt:'all',recI:null,recFrom:'plan'};const{plan,...r}=o||{};Object.assign(s,r);if(plan)s.plan=P().mkPlan(plan,r.planVariant);if(s.survey==='done')s.vv={t0:'3',f0:'нет',f1:'да',f2:'~ 1 год',f3:'метис',t1:'25',t2:'52',f4:'нет'};return s}
+function base(o){const s={email:'anna@mail.ru',onbDone:true,profile:'none',survey:'none',recheck:'none',uxLiteStatus:'none',uxLite:{q1:null,q2:null},uxLiteEntry:'post_recheck',events:[],draft:{},pos:'aq:vv',ans:{},vv:{},free:{},rv:{w:'25,5',neutered:'да',trainer:'no',external_sources_bucket:null,conflicting_advice:null,note:''},rans:{},rfree:{},chat:[],greeted:false,chatTopic:null,kbCat:'all',kbQ:'',kbId:'kb-3-3-3',planVariant:'focused_2',plan:P().newPlan(),planFlt:'all',recI:null,recFrom:'plan'};const{plan,...r}=o||{};Object.assign(s,r);if(plan)s.plan=P().mkPlan(plan,r.planVariant);if(s.survey==='done')s.vv={t0:'3',f0:'нет',f1:'да',f2:'6–12 мес',f3:'метис',t1:'25',t2:'52',f4:'нет'};return s}
 async function show(r,st){P().st=st;P().go(r,{back:true,keep:true});await wait(60)}
-const GREET='Привет! Я ИИ-помощник по вопросам ухода за питомцем. Помогу разобраться в вашем вопросе. <br>Что вас интересует?';
-const ANS='[Текст ответа ассистента по материалам книг: пояснение и шаги]';
+const GREET='Привет! Я ИИ-помощник по вопросам адаптации собаки. Опираюсь на проверенные методики кинологии — помогу разобраться, если что-то пошло не так или хочется уточнить шаг плана.<br><br>О чём поговорим?';
+const ANS='<div class="r-md"><p>В первые недели собака часто реагирует так на усталость и новизну. Попробуйте спокойный режим:</p><ul><li><b>Сократите нагрузку:</b> 2–3 спокойные прогулки в знакомых тихих местах.</li><li><b>Организуйте укрытие:</b> лежанка в тихом углу, где собаку не трогают.</li><li><b>Поощряйте спокойствие:</b> тихо хвалите, когда собака сама ложится отдыхать.</li></ul></div>';
 const chatAll=()=>[{t:'a',x:GREET},{t:'u',x:'Как приучить собаку спать на месте?'},{t:'a',x:ANS,rate:true,v:'up'},{t:'u',x:'кот'},{t:'a',x:'Кажется, вопрос не про собаку'},
-  {t:'u',x:'укус'},{t:'a',x:'Это требует очной помощи. Обратитесь в ветеринарную клинику.'},{t:'u',x:LONGMSG},{t:'a',x:ANS,rate:true,v:'down',sent:true},{t:'uf',x:'сбой',q:'сбой'},{t:'u',x:'таймаут'},{t:'fail',q:'таймаут'},{t:'u',x:'ещё вопрос'},{t:'typing'}];
+  {t:'u',x:'укус'},{t:'ur',x:`<div class="r-ur-h">${window.__ICON.warn.replace(/width="24"/,'width="18"').replace(/height="24"/,'height="18"')}<span>Нужна очная помощь специалиста</span></div><div class="r-md"><p>Если собака проявила агрессию или есть риск травмы — пожалуйста, обратитесь очно к ветеринару или сертифицированному кинологу.</p></div>`},{t:'u',x:LONGMSG},{t:'a',x:ANS,rate:true,v:'down',sent:true},{t:'uf',x:'сбой',q:'сбой'},{t:'u',x:'таймаут'},{t:'fail',q:'таймаут'},{t:'u',x:'ещё вопрос'},{t:'typing'}];
 
 /* состояния: [имя, есть ли поле ввода, функция подготовки] */
 const STATES=[
@@ -40,6 +40,7 @@ const STATES=[
  ['S8u UX-Lite 1 ответ',0,()=>show('uxlite',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done',uxLiteStatus:'pending',uxLite:{q1:4,q2:null}}))],
  ['S8u UX-Lite оба ответа',0,()=>show('uxlite',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done',uxLiteStatus:'pending',uxLite:{q1:4,q2:5}}))],
  ['Итоги месяца 0–4',0,()=>show('s8d',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done'}))],
+ ['Итоги месяца (смешанные)',0,()=>show('s8d',base({profile:'done',survey:'done',draft:{...filled(),name:'Барсик',sex:'мальчик'},plan:'stage2',recheck:'done',recheckRows:[['Спокойствие, когда остаётся одна','0,6','1,9','improved','Спокойствие, когда остаётся один'],['Возбудимость','2,0','3,1','attention'],['Реакция на громкие звуки и новое','2,8','1,9','improved']]}))],
  ['Нет сильных изменений',0,()=>show('s8c',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done'}))],
  ['Тарифы продления',0,()=>show('pay',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done'}))],
  ['Сервис в разработке',0,()=>show('wip',base({profile:'done',survey:'done',draft:filled(),plan:'stage2',recheck:'done'}))],
@@ -57,7 +58,7 @@ const STATES=[
  ['S4 сохранение',1,async()=>{await show('s4',base({draft:filled()}));$('#app form .b1.w').click();await wait(30)}],
  ['S5',0,()=>show('s5',base({profile:'done',draft:filled()}))],
  ['Введение',1,()=>show('aq:vv',base({profile:'done',survey:'started',draft:filled()}))],
- ['Введение заполнено',1,()=>show('aq:vv',base({profile:'done',survey:'started',draft:filled(),vv:{t0:'3',f0:'нет',f1:'да',f2:'~ 1 год',f3:'метис',t1:'18,5',t2:'52',t3:'Жил в приюте с другими собаками, гуляли раз в день',f4:'нет'}}))],
+ ['Введение заполнено',1,()=>show('aq:vv',base({profile:'done',survey:'started',draft:filled(),vv:{t0:'3',f0:'нет',f1:'да',f2:'6–12 мес',f3:'метис',t1:'18,5',t2:'52',t3:'Жил в приюте с другими собаками, гуляли раз в день',f4:'нет'}}))],
  ['Введение не из приюта',1,()=>show('aq:vv',base({profile:'done',survey:'started',draft:{...filled(),from:'от заводчика'}}))],
  ['Перебивка 1',0,()=>show('aq:pb:1',base({profile:'done',survey:'started',draft:filled()}))],
  ['Вступление длинное',0,()=>show('aq:in:4',base({profile:'done',survey:'started',draft:filled()}))],
@@ -98,6 +99,7 @@ const STATES=[
  ['Шторка результата',1,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'work'});s.recI=0;await show('rec',s);$('#app [data-a=result]').click();await wait(350)}],
  ['Шторка: не подошла, критерии, комментарий',1,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'work'});s.recI=0;await show('rec',s);$('#app [data-a=result]').click();await wait(350);$('#app .r-acc .hh').click();$('#app .r-rc[data-s=notfit]').click();const ta=$('#app #rs-cm');ta.value=LONGMSG.slice(0,300);ta.dispatchEvent(new Event('input',{bubbles:true}));await wait(40)}],
  ['Шторка: лимит',1,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'limit'});s.recI=2;s.plan.recs[2].s='work';await show('rec',s);$('#app [data-a=result]').click();await wait(350)}],
+ ['Шторка: возвращённая',1,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'ret'});s.recI=0;await show('rec',s);$('#app [data-a=result]').click();await wait(350)}],
  ['Подтверждение',0,async()=>{const s=base({profile:'done',survey:'done',draft:filled(),plan:'work'});s.recI=0;await show('rec',s);$('#app [data-a=result]').click();await wait(350);$('#app .r-rc[data-s=notfit]').click();const ta=$('#app #rs-cm');ta.value='не подошло';ta.dispatchEvent(new Event('input',{bubbles:true}));$('#app [data-a=save]').click();await wait(1100)}],
  ['S14',0,async()=>{await show('s14',base({profile:'done',survey:'done',draft:filled(),plan:'done'}));await wait(900)}],
  ['S14 ноль шагов',0,async()=>{await show('s14',base({profile:'done',survey:'done',draft:filled(),plan:'new'}));await wait(200)}],
@@ -210,4 +212,4 @@ window.__matrix=async function(o={}){
   A.setAttribute('style',old);A.classList.remove('kb');na.remove();
   return res;
 };
-})();1
+})();

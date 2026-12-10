@@ -14,26 +14,11 @@ arg = lambda i, d: sys.argv[i] if len(sys.argv) > i else os.path.normpath(os.pat
 SRC, PROTO, OUT, ILL = arg(1, "../../source/canvas"), arg(2, "."), arg(3, "../index.html"), arg(4, "../../illustrations/plan")
 ORDER = [
     "V-Main", "V-M-S2-oshibki", "V-M-S2-onb", "V-M-S3-AC", "V-M-S3-EF",
-    "V-M-S8", "V-M-S8-dinamika", "V-M-S13-S14", "V-M-Baza",
+    "V-M-S8", "V-M-S8-dinamika", "V-M-S13-S14",
     "V-M-S4", "V-M-S4-pustye", "V-M-S5-S9", "V-M-S7-vvedenie", "V-M-S7", "V-M-S7-perebivki",
     "V-M-C1-C3", "V-M-C4-C7", "V-M-C8-C12", "V-M-global"
 ]
 B = {n: open(f"{SRC}/{n}.dc.html", encoding="utf-8").read() for n in ORDER}
-
-skip = re.compile(r"^(body|\.bd|\.col|\.lb|a\{|a:hover|\.dk|\.tn)")
-pool, index, sheets = [], {}, {}
-for n in ORDER:
-    st = re.search(r"<style>(.*?)</style>", B[n], re.S).group(1)
-    st = re.sub(r"/\*.*?\*/", "", st, flags=re.S)
-    sheets[n] = []
-    for r in st.split("}"):
-        r = r.strip()
-        if not r or skip.match(r):
-            continue
-        if r not in index:
-            index[r] = len(pool)
-            pool.append(r + "}")
-        sheets[n].append(index[r])
 
 SCREENS = {
     "s1": ["V-Main"],
@@ -48,6 +33,25 @@ SCREENS = {
     "chat": ["V-M-C8-C12", "V-M-C4-C7", "V-M-C1-C3"],
     "e6": ["V-M-global"],
 }
+CSS_BOARDS = {n for v in SCREENS.values() for n in v}
+
+skip = re.compile(r"^(body|\.bd|\.col|\.lb|a\{|a:hover|\.dk|\.tn)")
+pool, index, sheets = [], {}, {}
+for n in ORDER:
+    if n not in CSS_BOARDS:
+        continue
+    st = re.search(r"<style>(.*?)</style>", B[n], re.S).group(1)
+    st = re.sub(r"/\*.*?\*/", "", st, flags=re.S)
+    sheets[n] = []
+    for r in st.split("}"):
+        r = r.strip()
+        if not r or skip.match(r):
+            continue
+        if r not in index:
+            index[r] = len(pool)
+            pool.append(r + "}")
+        sheets[n].append(index[r])
+
 CSS = {"pool": pool, "screens": {k: sum((sheets[n] for n in v), []) for k, v in SCREENS.items()}}
 
 
@@ -184,7 +188,6 @@ err_slots = re.findall(r'<div class="eslot">(.*?)</div>', B["V-M-S2-oshibki"][B[
 T["e2"] = err_slots[0]
 T["e3"] = err_slots[1] if len(err_slots) > 1 else err_slots[0]
 T["e5"] = err_slots[2] if len(err_slots) > 2 else err_slots[0]
-T["sf"] = ""
 
 # Единые размеры иконок: 16 px (инлайн-статусы/галочки) и 20 px (кнопки/шапки)
 ICON = {
@@ -217,10 +220,9 @@ PLAN = {
         {
             "id": f"r{r['id']}",
             "cat": r.get("category", "general"),
-            "cat_t": r.get("category_title", "Общая адаптация"),
-            "stage": r.get("stage", 1),
+            "cat_t": CAT_MAP.get(r.get("category", "general"), CAT_MAP["general"])["title"],
             "t": r["title"],
-            "c": r["color"],
+            "c": CAT_MAP.get(r.get("category", "general"), CAT_MAP["general"])["color"],
             "ill": dog(r["illustration"], "#24397a"),
             "why": r["why_for_dog"],
             "desc": r["description"],
@@ -242,7 +244,7 @@ PLAN = {
         "ava": dog("avatar.svg", "#3352a3"),
         "hug": "data:image/svg+xml," + quote(re.sub(r"\s+", " ", open(os.path.join(HERE, "../../illustrations/hug-blue.svg"), encoding="utf-8").read()).replace('"', "'"), safe="=:/,.-"),
         "flowers_c": "data:image/svg+xml," + quote(re.sub(r"\s+", " ", open(os.path.join(HERE, "../../illustrations/flowers-cream.svg"), encoding="utf-8").read()).replace('"', "'"), safe="=:/,.-"),
-        "leash_b": "data:image/svg+xml," + quote(re.sub(r"\s+", " ", open(os.path.join(HERE, "../../illustrations/leash-blue.svg"), encoding="utf-8").read())),
+        "leash_b": "data:image/svg+xml," + quote(re.sub(r"\s+", " ", open(os.path.join(HERE, "../../illustrations/leash-blue.svg"), encoding="utf-8").read()).replace('"', "'"), safe="=:/,.-"),
     },
     "portrait_m": [[p["title"], p["text"]] for p in PORTRAIT["blocks_male"]],
     "portrait": [[p["title"], p["text"]] for p in PORTRAIT["blocks"]],

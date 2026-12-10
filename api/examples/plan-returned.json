@@ -30,6 +30,19 @@
       "checked": 0,
       "total": 5,
       "returned": false
+    },
+    {
+      "id": "r3",
+      "category": "general",
+      "category_title": "Общая адаптация",
+      "category_color": "#fbf6ec",
+      "category_image_url": "https://cdn.hvostun.pro/assets/categories/cat-general.svg",
+      "title": "Дозируйте новые впечатления и нагрузку",
+      "status": "new",
+      "why_for_dog": "Джесси быстро перегружается от подряд идущих событий — снижение темпа убережёт от вспышек лая, страха звуков и домашнего перевозбуждения.",
+      "checked": 0,
+      "total": 4,
+      "returned": false
     }
   ],
   "passed": [],

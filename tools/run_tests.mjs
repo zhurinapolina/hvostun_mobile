@@ -4,7 +4,7 @@
 //   node tools/run_tests.mjs matrix       — только матрица размеров
 //   node tools/run_tests.mjs matrix 360x615 — один размер
 import {launch, sleep} from './cdp.mjs';
-import {readFileSync, readdirSync, mkdtempSync} from 'node:fs';
+import {readFileSync, readdirSync, mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -12,7 +12,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const what = process.argv[2] || 'all';
 // телефоны в портрете от самых узких до самых крупных и горизонтальное положение
 const SIZES = [[280, 653], [320, 568], [360, 615], [360, 640], [360, 800], [375, 667], [390, 844], [393, 852], [412, 915], [430, 932], [667, 375], [844, 390], [932, 430]];
-const c = await launch(9351, mkdtempSync(join(tmpdir(), 'hvostun-')), 1500, 1100);
+const tmpDir = mkdtempSync(join(tmpdir(), 'hvostun-'));
+const c = await launch(tmpDir, 1500, 1100);
+let bad = 0;
+try {
 await c.send('Emulation.setDeviceMetricsOverride', {width: 1500, height: 1100, deviceScaleFactor: 1, mobile: false});
 await c.send('Page.navigate', {url: 'file://' + encodeURI(join(root, 'prototype/index.html'))});
 await sleep(2500);
@@ -27,7 +30,6 @@ for (const fn of readdirSync(exDir).filter(f => f.endsWith('.json')).sort()) {
 await c.ev(`window.__API_EXAMPLES = ${JSON.stringify(examples)}; 1`);
 for (const f of ['flow.js', 'matrix.js']) await c.ev(readFileSync(join(root, 'tests', f), 'utf8') + ';1');
 
-let bad = 0;
 const only = process.argv[3]; // необязательно: один размер, например 360x615
 if (what !== 'matrix') {
   // 1. Полный сквозной сценарий в ОБА мобильных вьюпорта: 390×844 и тесный 360×615
@@ -120,5 +122,8 @@ if (what !== 'flow') {
     }
   }
 }
-c.close();
+} finally {
+  c.close();
+  rmSync(tmpDir, {recursive: true, force: true});
+}
 process.exit(bad ? 1 : 0);

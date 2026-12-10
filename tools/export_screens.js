@@ -8,7 +8,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const P=()=>window.__p;
 const filled=()=>({name:'Джесси',age:'6–12 месяцев',sex:'девочка',date:'05.11.2026',from:'из приюта',first:'нет, раньше были собаки'});
-const VV=()=>({t0:'3',f0:'нет',f1:'да',f2:'~ 1 год',f3:'метис',t1:'25',t2:'52',f4:'нет'});
+const VV=()=>({t0:'3',f0:'нет',f1:'да',f2:'6–12 мес',f3:'метис',t1:'25',t2:'52',f4:'нет'});
 const base=o=>Object.assign({email:'anna@mail.ru',loggedIn:true,onbDone:true,profile:'none',survey:'none',recheck:'none',uxLiteStatus:'none',uxLite:{q1:null,q2:null},uxLiteEntry:'post_recheck',events:[],draft:{},pos:'aq:vv',ans:{},vv:{},free:{},rv:{w:'25,5',neutered:'да',trainer:'no',external_sources_bucket:null,conflicting_advice:null,note:''},rans:{},rfree:{},chat:[],greeted:false,chatPrefill:'',chatBack:false,kbCat:'all',kbQ:'',kbId:'kb-3-3-3',planVariant:'focused_2',plan:P().newPlan(),planFlt:'all',passedOpen:false,homeSlot:0,recI:null,recFrom:'plan',recheckKind:'s8d',recheckRows:null},o);
 const RV_FILLED=()=>({w:'25,5',neutered:'да',trainer:'once',external_sources_bucket:'2',conflicting_advice:'sometimes',note:'Стала спокойнее оставаться одна утром.'});
 /* анкета пройдена; code — состояние маршрута из mkPlan (new, work, work2, mid, limit, ret, last, done, stage2) или null, если портрет ещё не собран */
@@ -18,11 +18,12 @@ const tap=async(sel,ms=60)=>{const e=typeof sel==='string'?$('#app '+sel):sel;e.
 const checkAll=async()=>{for(const it of $$('#app label.r-it[data-k]:not(.on)')){it.click();await wait(5)}await wait(40)};
 const show=async(r,st)=>{P().st=st;P().go(r,{back:true,keep:true});await wait(80)};
 const aq=(pos,x={})=>()=>show(pos,base({profile:'done',survey:'started',draft:filled(),...x}));
-const GREET='Привет! Я ИИ-помощник по вопросам ухода за питомцем. Помогу разобраться в вашем вопросе. <br>Что вас интересует?';
-const ANS='[Текст ответа ассистента по материалам книг: пояснение и шаги]';
-const chatAll=()=>[{t:'a',x:GREET},{t:'u',x:'Как приучить собаку спать на месте?'},{t:'a',x:ANS,rate:true,v:'up'},{t:'u',x:'кот'},{t:'a',x:'Кажется, вопрос не про собаку'},
- {t:'u',x:'нет ответа'},{t:'a',x:'В моих материалах нет ответа на этот вопрос. Лучше уточнить у ветеринара или кинолога.'},
- {t:'u',x:'укус'},{t:'ur',x:'Это требует очной помощи. Обратитесь в ветеринарную клинику.'},{t:'uf',x:'сбой',q:'сбой'},{t:'u',x:'таймаут'},{t:'fail',q:'таймаут'},{t:'u',x:'ещё вопрос'},{t:'typing'}];
+const GREET='<div class="r-md"><p>Привет! Я ИИ-помощник «Хвостуна». Учитываю историю Джесси — помогу разобрать бытовой вопрос или шаг из вашего плана.</p></div>';
+const ANS='<div class="r-md"><p>По материалам библиотеки «Хвостуна»: спокойное место для отдыха помогает нервной системе сбрасывать напряжение.</p><p><b>С чего начать:</b></p><ul><li>Выберите тихий угол вдали от прохода и входной двери.</li><li>Договоритесь дома не беспокоить собаку, когда она на лежанке.</li></ul></div>';
+const URGENT=()=>`<div class="r-md"><div class="r-ur-h">${window.__ICON.warn}<span>Нужна очная помощь врача</span></div><p>Это состояние требует осмотра специалиста — пожалуйста, обратитесь в ветеринарную клинику, не откладывая.</p></div>`;
+const chatAll=()=>[{t:'a',x:GREET},{t:'u',x:'Как приучить собаку спать на месте?'},{t:'a',x:ANS,rate:true,v:'up'},{t:'u',x:'кот'},{t:'a',x:'<div class="r-md"><p>Кажется, этот вопрос не про собаку. Я помогаю только с уходом, бытом и адаптацией питомца.</p></div>'},
+ {t:'u',x:'нет ответа'},{t:'a',x:'<div class="r-md"><p>В моих проверенных книгах нет точного ответа на этот вопрос. Лучше уточнить его очно у ветеринарного врача или кинолога.</p></div>'},
+ {t:'u',x:'укус'},{t:'ur',x:URGENT()},{t:'uf',x:'сбой',q:'сбой'},{t:'u',x:'таймаут'},{t:'fail',q:'таймаут'},{t:'u',x:'ещё вопрос'},{t:'typing'}];
 const click=async(s,ms=40)=>{$(s).click();await wait(ms)};
 const setv=(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))};
 
@@ -36,7 +37,7 @@ const LIST=[
  ['s2-rate-limit','S2a · Слишком много попыток (E3)','Вход и онбординг',async()=>{P().st=base({loggedIn:false});P().go('s2',{back:true,rate:1,keep:true});await wait(80)}],
  ['s2-session-expired','S2a · Сессия закончилась (E5)','Вход и онбординг',async()=>{P().st=base({loggedIn:false});P().go('s2',{back:true,exp:1,keep:true});await wait(80)}],
  ['s2-onb-1','Поддержка 1/3 · У собаки теперь есть дом','Вход и онбординг',()=>show('onb:1',base({onbDone:false}))],
- ['s2-onb-2','Поддержка 2/3 · Уставать и сомневаться — нормально','Вход и онбординг',()=>show('onb:2',base({onbDone:false}))],
+ ['s2-onb-2','Поддержка 2/3 · Тревожиться — нормально','Вход и онбординг',()=>show('onb:2',base({onbDone:false}))],
  ['s2-onb-3','Поддержка 3/3 · Пойдём маленькими шагами','Вход и онбординг',()=>show('onb:3',base({onbDone:false}))],
  ['e6-unavailable','E6 · Сервис временно недоступен','Ошибки',()=>show('e6',base())],
  ['home-a','S3 · Главная A: первый вход («Полезное» уже доступно)','Главная',()=>show('s3',base())],
@@ -64,7 +65,7 @@ const LIST=[
  ['s5-survey-start','S5 · Анкета: вход','Анкета',()=>show('s5',base({profile:'done',draft:filled()}))],
  ['s7-intro-form','S7 · Раздел 1 «Введение»: форма (собака из приюта)','Анкета',aq('aq:vv')],
  ['s7-intro-form-not-shelter','S7 · «Введение»: собака не из приюта — без вопроса о сроке в приюте','Анкета',aq('aq:vv',{draft:{...filled(),from:'от заводчика'}})],
- ['s7-intro-form-filled','S7 · «Введение»: заполнено, «Далее» активна','Анкета',aq('aq:vv',{vv:{t0:'3',f0:'нет',f1:'да',f2:'~ 1 год',f3:'метис',t1:'18,5',t2:'52',t3:'Жил в приюте с другими собаками, гуляли раз в день',f4:'нет'}})],
+ ['s7-intro-form-filled','S7 · «Введение»: заполнено, «Далее» активна','Анкета',aq('aq:vv',{vv:{t0:'3',f0:'нет',f1:'да',f2:'6–12 мес',f3:'метис',t1:'18,5',t2:'52',t3:'Жил в приюте с другими собаками, гуляли раз в день',f4:'нет'}})],
  ...[1,2,3,4,5,6,7,8].map(n=>[`s7-break-${n}`,`S7 · Перебивка после раздела ${n}`,'Анкета',aq(`aq:pb:${n}`)]),
  ...[2,3,4,5,6,7,8].map(n=>[`s7-section-${n}-intro`,`S7 · Вступление раздела ${n}`,'Анкета',aq(`aq:in:${n}`)]),
  ['s7-question','S7 · Вопрос: ответа ещё нет — внизу только «Назад», нажатие на вариант ведёт дальше','Анкета',aq('aq:q:1')],
@@ -118,7 +119,6 @@ const LIST=[
  ['s13-result-edit','S13 · Изменение результата у пройденной','Результат',async()=>{await recAt('mid',0)();await tap('[data-a=result]')}],
  ['s13-confirm-next','S13 · Подтверждение: открыта следующая рекомендация','Результат',async()=>{await recAt('work',0)();await tap('[data-a=result]');await tap('.r-rc[data-s=helped]');await tap('[data-a=save]',900)}],
  ['s13-confirm-notfit','S13 · Подтверждение после «Не подошла» с комментарием','Результат',async()=>{await recAt('work',0)();await tap('[data-a=result]');await tap('.r-rc[data-s=notfit]');const t=$('#app #rs-cm');setv(t,'Собака не подходит к лежанке');await tap('[data-a=save]',900)}],
- ['s13-confirm-back','S13 · Подтверждение: возвращаемся к активной рекомендации','Результат',async()=>{await recAt('ret',0)();await tap('[data-a=result]');await tap('.r-rc[data-s=helped]');await tap('[data-a=save]',900)}],
  ['s14-final','S14 · Прошёл месяц (со сводкой оценённых рекомендаций)','Результат',async()=>{await show('s14',pv('done'));await wait(1100)}],
  ['s14-final-zero','S14 · Прошёл месяц (0 выполненных — без плиток 0 / 0 / 0)','Результат',async()=>{await show('s14',pv('new'));await wait(200)}],
  ['kb-catalog','Полезное · Каталог (3 статьи пилота)','Полезное',()=>show('kb',base({profile:'done',draft:filled()}))],
@@ -178,12 +178,12 @@ window.__exportScreens=async function(o={}){
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 ${fonts}
+<style>/* стили этого экрана — точные правила его доски с макетов (до app.css, как в prototype/index.html) */
+${board}</style>
 <style>/* база страницы */
 html,body{margin:0;padding:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <style>/* общие правила адаптива — prototype/src/app.css, одинаковые для всех экранов */
 ${appCss}</style>
-<style>/* стили этого экрана — точные правила его доски с макетов, ничего не добавлено и не слито с другими экранами */
-${board}</style>
 </head>
 <body>
 <!-- Рамка телефона и значения --sat/--sab ниже — только имитация устройства для эталона (${esc(SIZES[v].label)}).

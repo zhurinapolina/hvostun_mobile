@@ -1,21 +1,27 @@
 // Пересборка эталонов экранов: node tools/export_screens.mjs  (нужен Node 22+ и Google Chrome)
 import {launch, sleep} from './cdp.mjs';
-import {readFileSync, writeFileSync, readdirSync, unlinkSync, mkdtempSync} from 'node:fs';
+import {readFileSync, writeFileSync, readdirSync, unlinkSync, mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = join(root, 'handoff/screens');
-const c = await launch(9352, mkdtempSync(join(tmpdir(), 'hvostun-')), 1500, 1100);
+const tmpDir = mkdtempSync(join(tmpdir(), 'hvostun-'));
+const c = await launch(tmpDir, 1500, 1100);
+let n = 0;
+try {
 await c.send('Emulation.setDeviceMetricsOverride', {width: 1500, height: 1100, deviceScaleFactor: 1, mobile: false});
 await c.send('Page.navigate', {url: 'file://' + encodeURI(join(root, 'prototype/index.html'))});
 await sleep(2500);
 await c.ev('document.fonts.ready.then(()=>1)');
 await c.ev(readFileSync(join(root, 'tools/export_screens.js'), 'utf8') + ';1');
-const n = await c.ev('__exportScreens()');
+n = await c.ev('__exportScreens()');
 const names = await c.ev('Object.keys(__screens)');
 for (const f of readdirSync(out)) if (!names.includes(f)) unlinkSync(join(out, f));
 for (const f of names) writeFileSync(join(out, f), await c.ev(`__screens[${JSON.stringify(f)}]`));
-c.close();
+} finally {
+  c.close();
+  rmSync(tmpDir, {recursive: true, force: true});
+}
 
 // карта эталонов в handoff/README.md — между заголовками «Карта эталонов» и «Как пересобрать эталоны»
 const index = JSON.parse(readFileSync(join(out, 'index.json'), 'utf8'));

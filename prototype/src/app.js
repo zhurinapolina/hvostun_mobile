@@ -14,7 +14,7 @@ const blank=()=>({
   email:'', loggedIn:false, onbDone:false,
   profile:'none', survey:'none', recheck:'none',
   draft:{}, pos:'aq:vv', ans:{}, vv:{}, free:{},
-  rv:{w:'25,5',neutered:'да',trainer:'no',external_sources_bucket:null,conflicting_advice:null,note:''}, rans:{}, rfree:{},
+  rv:{w:'',neutered:'',trainer:'no',external_sources_bucket:null,conflicting_advice:null,note:''}, rans:{}, rfree:{},
   chat:[], greeted:false, chatPrefill:'', chatBack:false,
   kbCat:'all', kbQ:'', kbId:'kb-3-3-3',
   planVariant:INIT_VARIANT||'focused_2',
@@ -23,7 +23,10 @@ const blank=()=>({
   uxLiteStatus:'none', uxLite:{q1:null,q2:null}, uxLiteEntry:'post_recheck', events:[]
 });
 function saveSt(){
-  try{localStorage.setItem(LS_KEY,JSON.stringify({...st,chat:st.chat.filter(m=>m.t!=='typing')}))}catch(e){}
+  try{
+    if(!st.loggedIn){localStorage.removeItem(LS_KEY);return}
+    localStorage.setItem(LS_KEY,JSON.stringify({...st,chat:st.chat.filter(m=>m.t!=='typing')}));
+  }catch(e){}
 }
 function loadSt(){
   try{
@@ -146,7 +149,7 @@ function go(r,o={}){
 function s1(){mount('s1')}
 
 /* ===== Вход и регистрация по Email OTP (S2a -> S2b -> Онбординг поддержки для новых) ===== */
-/* СЕРВЕР: POST /auth/otp/request {email, consent, consent_version} */
+/* СЕРВЕР: POST /auth/otp/request {email, consent, consent_version, attribution} */
 function s2(o={}){
   const p=mount('s2');
   const inp=$('#l1',p), ch=$('#c1',p), b=$('.b1,.b0',p);
@@ -240,7 +243,7 @@ function s2c(o={}){
       if(/^\d{6}$/.test(code()))later(submit,180);
     });
     box.addEventListener('keydown',e=>{
-      if(e.key==='Backspace'&&!box.value&&idx>0){boxes[idx-1].value='';setErr(false);boxes[idx-1].focus();sync()}
+      if(e.key==='Backspace'&&!box.value&&idx>0){boxes[idx-1].value='';$('.eslot',p).innerHTML='';setErr(false);boxes[idx-1].focus();sync()}
       if(e.key==='Enter')submit();
     });
     box.addEventListener('paste',e=>{
@@ -316,7 +319,7 @@ function fitErr(el){
   lb.style.maxWidth=Math.max(60,W-Math.ceil(et.getBoundingClientRect().width)-10)+'px';
   if(nx){const ov=et.getBoundingClientRect().bottom+4-nx.getBoundingClientRect().top;if(ov>0)nx.style.marginTop=Math.ceil(parseFloat(getComputedStyle(nx).marginTop)+ov)+'px'}
 }
-new ResizeObserver(()=>{fitName();$$('.miss').forEach(fitErr)}).observe(app);
+new ResizeObserver(()=>{fitName();$$('#app [data-fit]').forEach(e=>fitBig(e,+e.dataset.fit));$$('.miss').forEach(fitErr)}).observe(app);
 new ResizeObserver(()=>viewport()).observe(document.documentElement);
 
 /* СЕРВЕР: POST /survey/start */
@@ -346,8 +349,11 @@ function rvForm(){
   const f=$('form.mn',p); f.addEventListener('submit',e=>e.preventDefault());
   const w=$('#rv-w',f), n=$('#rv-n',f), nx=$('.ft .b1,.ft .b0',p);
   st.rv.trainer=normTrainer(st.rv.trainer);
-  w.value=st.rv.w||st.vv.t1||'25';
+  if(!st.rv.w)st.rv.w=st.vv.t1||'25,5';
+  if(!st.rv.neutered)st.rv.neutered=st.vv.f1||'да';
+  w.value=st.rv.w;
   n.value=st.rv.note||'';
+  n.maxLength=2000;
   const validW=()=>parseFloat((w.value||'').replace(',','.'))>0;
   const allFilled=()=>{
     const r=st.rv;
@@ -453,7 +459,7 @@ function sbar(p){
   mn.addEventListener('scroll',upd,{passive:true}); new ResizeObserver(upd).observe(mn); upd();
 }
 
-/* СЕРВЕР: PUT /survey/answers/{n}, PUT /survey/free/{section}, PUT /survey/position; POST /survey/finish */
+/* СЕРВЕР: GET /survey, PUT /survey/answers/{n}, PUT /survey/free/{section}, PUT /survey/position; POST /survey/finish */
 const PICK=260;
 function anketa(r){
   const[,k,v]=r.split(':'), n=+v;
@@ -473,17 +479,26 @@ function anketa(r){
         st.plan.used=0;
         st.plan.done=activeIdxs().length===0;
         const fmt=x=>x.toFixed(1).replace('.',',');
+        const isMale=st.draft&&st.draft.sex==='мальчик';
         const diffs=[];
-        SEC.forEach((sec,si)=>{
+        (DOM.domains||[]).forEach(dom=>{
+          const inv=new Set(dom.inverted_questions||[]);
           const a1=[], a2=[];
-          for(let qi=0;qi<sec.q.length;qi++){
-            const qn=START[si]+qi, v1=st.ans[qn], v2=st.rans[qn];
-            if(v1!=null&&v1!=='X'&&!isNaN(+v1))a1.push(+v1);
-            if(v2!=null&&v2!=='X'&&!isNaN(+v2))a2.push(+v2);
-          }
+          dom.questions.forEach(qn=>{
+            const v1=st.ans[qn], v2=st.rans[qn];
+            if(v1!=null&&v1!=='X'&&!isNaN(+v1))a1.push(inv.has(qn)?4-(+v1):+v1);
+            if(v2!=null&&v2!=='X'&&!isNaN(+v2))a2.push(inv.has(qn)?4-(+v2):+v2);
+          });
           if(a1.length&&a2.length){
             const m1=a1.reduce((s,x)=>s+x,0)/a1.length, m2=a2.reduce((s,x)=>s+x,0)/a2.length;
-            if(Math.abs(m2-m1)>=0.4)diffs.push({t:sec.t,b:fmt(m1),a:fmt(m2),d:Math.abs(m2-m1)});
+            const delta=m2-m1;
+            if(Math.abs(delta)>=0.6){
+              const dir=delta<0?'improved':'attention';
+              const d1=dom.display_inverted?4-m1:m1;
+              const d2=dom.display_inverted?4-m2:m2;
+              const title=isMale&&dom.title_male?dom.title_male:dom.title;
+              diffs.push({t:title,b:fmt(d1),a:fmt(d2),dir,d:Math.abs(delta)});
+            }
           }
         });
         diffs.sort((x,y)=>y.d-x.d);
@@ -493,7 +508,7 @@ function anketa(r){
           st.recheckKind='s8c'; st.recheckRows=[];
         }else{
           st.recheckKind='s8d';
-          st.recheckRows=diffs.length?diffs.slice(0,3).map(x=>[x.t,x.b,x.a]):null;
+          st.recheckRows=diffs.length?diffs.slice(0,3).map(x=>[x.t,x.b,x.a,x.dir]):null;
         }
         stack=[];
         if(st.uxLiteStatus==='none'||st.uxLiteStatus==='pending'){
@@ -518,7 +533,7 @@ function anketa(r){
   if(k==='fr'){
     const s=SEC[n-2], p=mount('aq_fr'), m=$('.mn.anq',p);
     m.innerHTML=`<p class="st">Раздел ${n} из 8 · ${s.t}</p><label class="fl-h" for="fr${n}">${s.fl}</label><p class="fl-c">${s.fh}</p><textarea class="free" id="fr${n}" maxlength="2000"></textarea>`;
-    const ta=$('textarea',m); ta.value=F[n]||''; ta.addEventListener('input',()=>F[n]=ta.value);
+    const ta=$('textarea',m); ta.value=F[n]||''; ta.addEventListener('input',()=>{F[n]=ta.value;saveSt()});
     ft(p,r,true).next.addEventListener('click',()=>go(nextOf(r))); sbar(p); return;
   }
   if(k==='q'){
@@ -533,7 +548,7 @@ function anketa(r){
     const paint=()=>{$$('.op',m).forEach(o=>{const on=o.dataset.v===A[n];o.classList.toggle('on',on);o.setAttribute('aria-checked',on)})};
     let t=0;
     $$('.op',m).forEach(o=>{
-      const pick=()=>{A[n]=o.dataset.v;paint();clearTimeout(t);t=later(()=>go(nextOf(r)),PICK)};
+      const pick=()=>{A[n]=o.dataset.v;saveSt();paint();clearTimeout(t);t=later(()=>go(nextOf(r)),PICK)};
       o.addEventListener('click',pick);
       o.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();pick()}});
     });
@@ -547,18 +562,18 @@ function vvForm(r){
   const shelter=!st.draft.from||st.draft.from==='из приюта';
   $$('fieldset',f).forEach((fs,i)=>{fs.dataset.k='f'+i;if(!shelter&&/в приюте/.test($('legend',fs).textContent))fs.remove()});
   $$('.fl',f).forEach((fl,i)=>{fl.dataset.k='t'+i});
-  $$('input.in,textarea',f).forEach(el=>{const k=el.closest('.fl').dataset.k;if(st.vv[k])el.value=st.vv[k];
-    el.addEventListener('input',()=>{st.vv[k]=el.value;clr(el.closest('.fl'))})});
+  $$('input.in,textarea',f).forEach(el=>{const k=el.closest('.fl').dataset.k;if(st.vv[k])el.value=st.vv[k];if(el.tagName==='TEXTAREA')el.maxLength=2000;
+    el.addEventListener('input',()=>{st.vv[k]=el.value;saveSt();clr(el.closest('.fl'))})});
   const ppl=$$('input.in',f)[0]; ppl.setAttribute('inputmode','numeric'); ppl.maxLength=2;
-  ppl.addEventListener('input',()=>{const v=ppl.value.replace(/\D/g,'');if(v!==ppl.value){ppl.value=v;st.vv[ppl.closest('.fl').dataset.k]=v}});
+  ppl.addEventListener('input',()=>{const v=ppl.value.replace(/\D/g,'');if(v!==ppl.value){ppl.value=v;st.vv[ppl.closest('.fl').dataset.k]=v;saveSt()}});
   $$('.fl',f).forEach(fl=>{const lb=fl.querySelector('label')?.textContent||'', el=fl.querySelector('input.in'); if(!el)return;
     const kg=/вес/i.test(lb), cm=/рост/i.test(lb); if(!kg&&!cm)return;
     el.setAttribute('inputmode',kg?'decimal':'numeric'); el.maxLength=kg?5:3; el.autocomplete='off';
     el.addEventListener('input',()=>{let v=el.value.replace(/\./g,',');
       if(kg){v=v.replace(/[^\d,]/g,'').replace(/^,+/,'');const i=v.indexOf(',');if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/,/g,'').slice(0,1)}else v=v.replace(/\D/g,'');
-      if(v!==el.value){el.value=v;st.vv[fl.dataset.k]=v}})});
+      if(v!==el.value){el.value=v;st.vv[fl.dataset.k]=v;saveSt()}})});
   $$('fieldset',f).forEach(fs=>{const k=fs.dataset.k;$$('input[type=radio]',fs).forEach(rd=>{rd.name=k;rd.value=rd.parentElement.textContent.trim();
-    if(st.vv[k]===rd.value){rd.checked=true}rd.addEventListener('change',()=>{st.vv[k]=rd.value;mark(fs);clr(fs)})});mark(fs)});
+    if(st.vv[k]===rd.value){rd.checked=true}rd.addEventListener('change',()=>{st.vv[k]=rd.value;saveSt();mark(fs);clr(fs)})});mark(fs)});
   function mark(fs){$$('.cx',fs).forEach(l=>{const on=l.querySelector('input').checked;l.classList.toggle('on',on);const s=l.querySelector('svg');if(on&&!s)l.querySelector('input').insertAdjacentHTML('afterend',ICON.check);if(!on&&s)s.remove()})}
   function clr(el){el.classList.remove('miss');el.querySelector(':scope>.et')?.remove();$('.in.er,.cs.er',el)?.classList.remove('er')}
   const fb=ft(p,r,false);
@@ -615,7 +630,7 @@ function feedback(i){
   document.addEventListener('keydown',esc); ov.addEventListener('click',close);
   [btn,$('.x',s)].forEach(b=>b.addEventListener('pointerdown',e=>e.preventDefault()));
   $('.x',s).addEventListener('click',close);
-  btn.addEventListener('click',()=>{if(btn.disabled)return;st.chat[i].sent=true;close();toast('Спасибо, передали отзыв команде')});
+  btn.addEventListener('click',()=>{if(btn.disabled)return;st.chat[i].cm=ta.value.trim();st.chat[i].sent=true;saveSt();close();toast('Спасибо, передали отзыв команде')});
 }
 
 /* Календарь */
@@ -688,7 +703,7 @@ function drawChat(){
   ms.innerHTML=st.chat.map(msgHTML).join('');
   ms.scrollTop=st.chat.length>1?ms.scrollHeight:0;
 }
-/* СЕРВЕР: POST /chat/messages {text, client_id} */
+/* СЕРВЕР: GET /chat/messages, POST /chat/messages {text, client_id, context}, DELETE /chat/messages/{id} */
 function reply(q){
   const low=q.toLowerCase();
   st.chat.push({t:'typing'}); drawChat(); syncSend();
@@ -699,13 +714,13 @@ function reply(q){
     else if(/(^|[^а-яё])кот(а|у|ом|е|ы|ик|ёнок|енок)?([^а-яё]|$)|кошк|погод/.test(low))st.chat.push({t:'a',x:A.off});
     else if(/нет ответа/.test(low))st.chat.push({t:'a',x:A.none});
     else st.chat.push({t:'a',x:A.structured(q),rate:true});
-    drawChat(); syncSend();
+    saveSt(); drawChat(); syncSend();
   },950);
 }
 function send(text){
   const esc=text.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  if(/сбой/.test(text.toLowerCase())){st.chat.push({t:'uf',x:esc,q:text});drawChat();return}
-  st.chat.push({t:'u',x:esc}); reply(text);
+  if(/сбой/.test(text.toLowerCase())){st.chat.push({t:'uf',x:esc,q:text});saveSt();drawChat();return}
+  st.chat.push({t:'u',x:esc}); saveSt(); reply(text);
 }
 const typing=()=>st.chat.some(m=>m.t==='typing');
 function syncSend(){const ta=$('.ta'), b=$('.sn'); if(ta&&b)b.disabled=!ta.value.trim()||typing()}
@@ -724,7 +739,7 @@ function chat(){
   const dogN=(st.draft&&st.draft.name||'Джесси').trim();
   const sub=$('.r-ch-ttl span',p);
   if(sub)sub.textContent=st.plan.ready?`Учитываю профиль и портрет ${genName(dogN,st.draft.sex)}`:`Учитываю профиль ${genName(dogN,st.draft.sex)}`;
-  if(!st.greeted&&!st.chat.length){st.greeted=true;st.chat.unshift({t:'a',x:A.greet(genName(dogN,st.draft.sex))})}
+  if(!st.greeted&&!st.chat.length){st.greeted=true;st.chat.unshift({t:'a',x:A.greet(genName(dogN,st.draft.sex))});saveSt()}
   drawChat();
   const ta=$('.ta',p), b=$('.sn',p);
   if(ta){
@@ -741,17 +756,17 @@ function chat(){
   p.addEventListener('click',e=>{
     const t=e.target.closest('[data-c]'); if(!t)return;
     const c=t.dataset.c, i=+t.dataset.i, m=st.chat[i];
-    if(c==='up'){m.v=m.v==='up'?null:'up';m.sent=false}
-    if(c==='down'){if(m.v==='down')m.v=null;else{m.v='down';m.sent=false;feedback(i)}}
-    if(c==='copy'){toast('Ответ скопирован');return}
-    if(c==='del')st.chat.splice(i,1);
-    if(c==='resend'){const q=m.q;st.chat[i]={t:'u',x:m.x};reply(q);return}
-    if(c==='retry'){const q=m.q;st.chat.splice(i,1);reply(q);return}
+    if(c==='up'){m.v=m.v==='up'?null:'up';m.sent=false;saveSt()}
+    if(c==='down'){if(m.v==='down')m.v=null;else{m.v='down';m.sent=false;feedback(i)}saveSt()}
+    if(c==='copy'){const tmp=document.createElement('div');tmp.innerHTML=m.x;const txt=tmp.textContent.trim();if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).catch(()=>{});toast('Ответ скопирован');return}
+    if(c==='del'){st.chat.splice(i,1);saveSt()}
+    if(c==='resend'){const q=m.q;st.chat[i]={t:'u',x:m.x};saveSt();reply(q);return}
+    if(c==='retry'){const q=m.q;st.chat.splice(i,1);saveSt();reply(q);return}
     const top=$('.ms').scrollTop; drawChat(); $('.ms').scrollTop=top;
   });
 }
 
-/* ===== Портрет, Динамика по 14 доменам, План, Рекомендации, База знаний ===== */
+/* ===== Портрет, Динамика по 15 доменам, План, Рекомендации, «Полезное» ===== */
 const IC=(n,s)=>V.ic[n+':'+(s<=17?16:20)];
 function genName(n,sex){
   n=String(n).trim(); if(!/^[а-яё]+$/i.test(n))return n;
@@ -787,10 +802,9 @@ function newPlan(variant){
 }
 function fillActiveSlots(P,fromResult){
   const maxI=maxQueueIdx(P);
-  const anyActCount=()=>P.recs.filter(x=>x.s==='new'||x.s==='work').length;
   const baseActCount=()=>P.recs.filter(x=>!x.ret&&(x.s==='new'||x.s==='work')).length;
   if(P.variant==='open_top10'){
-    if(fromResult&&anyActCount()>0)return -1;
+    if(fromResult&&baseActCount()>0)return -1;
     let opened=0, firstOpened=-1;
     while(baseActCount()<10){
       const next=P.recs.findIndex((x,idx)=>idx<=maxI&&x.s==='none');
@@ -833,19 +847,16 @@ function mkPlan(code,variant){
   if(code==='work2'){set(0,'work',4);set(1,'work',2)}
   if(code==='mid'){set(0,'helped',6);set(1,'notfit');P.cur=2;set(2,'work',1);set(3,'new');P.used=1;P.results=2}
   if(code==='limit'){set(0,'notfit');set(1,'notfit');P.cur=2;set(2,'new');set(3,'new');P.used=2;P.results=2}
-  if(code==='ret'){set(0,'notfit');P.cur=1;set(1,'new');set(0,'work',2);P.recs[0].ret=true;P.used=1;P.results=1}
+  if(code==='ret'){set(0,'notfit');P.cur=1;set(1,'new');set(2,'new');set(0,'work',2);P.recs[0].ret=true;P.used=1;P.results=1}
   if(code==='last'){[['helped',6],['notfit',0],['helped',4],['partial',2]].forEach(([s,n],i)=>set(i,s,n));P.cur=4;set(4,'work',2);P.used=1;P.results=4}
   if(code==='done'){[['helped',6],['notfit',0],['helped',4],['partial',2],['helped',4]].forEach(([s,n],i)=>set(i,s,n));P.cur=4;P.used=1;P.done=true;P.results=5}
   if(code==='stage2'){[['helped',6],['notfit',0],['helped',4],['partial',2],['helped',4]].forEach(([s,n],i)=>set(i,s,n));P.stage2=false;P.cur=4;P.used=1;P.done=true;P.results=5}
   return P;
 }
-const weekN=()=>Math.max(1,1+st.plan.results);
 const ST_ICO={new:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="5"/></svg>',work:'<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="5"/></svg>',helped:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',partial:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>',notfit:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>'};
 const chip=s=>`<span class="r-st ${s}">${ST_ICO[s]||''}${STAT[s][0]}</span>`;
 const recIll=r=>(CATS[r.cat]&&CATS[r.cat].ill)||r.ill;
 const recCol=r=>(CATS[r.cat]&&CATS[r.cat].color)||r.c;
-const catChip=r=>`<span class="r-cat" style="--cat:${recCol(r)}">${escH(r.cat_t)}</span>`;
-const weekChip=()=>'';
 
 const totalOf=i=>RC[i].cl.length;
 const doneOf=i=>RC[i].cl.filter(([id])=>st.plan.recs[i].ck[id]).length;
@@ -871,7 +882,7 @@ const KB_ICO='<svg class="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 
 function mountH(html,cls){T.pl_tmp=html;return mount('pl_tmp',cls)}
 
 /* S8 — портрет собирается, готов, ошибка */
-/* СЕРВЕР: GET /portrait */
+/* СЕРВЕР: GET /portrait, POST /portrait/retry */
 function s8(o){
   const P=st.plan;
   if(P.ready){mount('s8r');return}
@@ -880,12 +891,12 @@ function s8(o){
   later(()=>{P.ready=true;fillActiveSlots(P);saveSt();mount('s8r');paintPanel()},1600);
 }
 
-/* S8d / S8c — итоги повторного замера на синем фоне (баллы 0–4, жёсткий лимит показа до 3 доменов «было → стало») */
-/* СЕРВЕР: GET /dynamics/latest */
+/* S8d / S8c — итоги повторного замера на синем фоне (баллы 0–4, жёсткий лимит показа до 3 доменов «было → стало», явная подпись направления) */
+/* СЕРВЕР: GET /dynamics/latest, POST /dynamics/retry */
 const SAMPLE_DIFF_ROWS=[
-  ['Спокойствие, когда остаётся одна','3,4','2,1'],
-  ['Возбудимость','3,1','2,2'],
-  ['Реакция на громкие звуки и новое','2,8','1,9']
+  ['Спокойствие, когда остаётся одна','0,6','1,9','improved','Спокойствие, когда остаётся один'],
+  ['Возбудимость','3,1','2,2','improved'],
+  ['Реакция на громкие звуки и новое','2,8','1,9','improved']
 ];
 function bindResultExit(p){
   const ic=$('.hd .ic',p); if(!ic)return;
@@ -897,10 +908,21 @@ function bindResultExit(p){
 }
 function s8d(){
   st.recheckKind='s8d';
+  const isMale=st.draft&&st.draft.sex==='мальчик';
   const dogN=escH((st.draft&&st.draft.name||'Джесси').trim());
-  const list=(st.recheckRows&&st.recheckRows.length?st.recheckRows:SAMPLE_DIFF_ROWS).slice(0,3);
-  const rows=list.map(([nm,b,a])=>`<div class="r-dscore"><span class="r-ds-nm">${escH(nm)}</span><span class="r-ds-val"><span class="r-ds-old">${escH(b)}</span><span class="r-ds-arr" aria-hidden="true">→</span><b class="r-ds-new">${escH(a)}</b><span class="r-ds-max">/ 4</span></span></div>`).join('');
-  const p=mountH(`<div class="ph g"><div class="hd"><button class="ic" type="button" aria-label="Закрыть">${IC('close',20)}</button><span class="t"></span></div><div class="mn" style="padding-top:16px;gap:16px"><h1 class="hero" style="margin:0;hyphens:none">Итоги месяца</h1><p class="tx" style="margin:0">За месяц снизилось напряжение в быту и на прогулках — ${dogN} стала спокойнее реагировать на привычные ситуации.</p><div class="r-dlist">${rows}</div></div><div class="r-fb"><button class="b1 w" type="button" data-r="pay">Продолжить поддержку</button><button class="b2 w" type="button" data-r="chat">Спросить в чате</button></div></div>`,'');
+  const rawList=(st.recheckRows&&st.recheckRows.length?st.recheckRows:SAMPLE_DIFF_ROWS).slice(0,3);
+  const list=rawList.map(([nm,b,a,dir,nmM])=>[isMale&&nmM?nmM:nm,b,a,dir||'improved']);
+  const hasImp=list.some(x=>x[3]==='improved'), hasAtt=list.some(x=>x[3]==='attention');
+  const summary=hasImp&&!hasAtt
+    ?`За месяц снизилось напряжение в быту и на прогулках — ${dogN} ${isMale?'стал':'стала'} спокойнее реагировать на привычные ситуации.`
+    :!hasImp&&hasAtt
+    ?`За месяц появились зоны, где ${dogN} сейчас требуется чуть больше бережной поддержки — это частый этап адаптации.`
+    :`За месяц есть заметный прогресс, а в части ситуаций ${dogN} пока требуется дополнительная поддержка.`;
+  const rows=list.map(([nm,b,a,dir])=>{
+    const lbl=dir==='attention'?'Требует внимания':'Стало спокойнее';
+    return `<div class="r-dscore"><div class="r-ds-info"><span class="r-ds-nm">${escH(nm)}</span><span class="r-ds-dir ${dir}">${lbl}</span></div><span class="r-ds-val"><span class="r-ds-old">${escH(b)}</span><span class="r-ds-arr" aria-hidden="true">→</span><b class="r-ds-new">${escH(a)}</b><span class="r-ds-max">/ 4</span></span></div>`;
+  }).join('');
+  const p=mountH(`<div class="ph g"><div class="hd"><button class="ic" type="button" aria-label="Закрыть">${IC('close',20)}</button><span class="t"></span></div><div class="mn" style="padding-top:16px;gap:16px"><h1 class="hero" style="margin:0;hyphens:none">Итоги месяца</h1><p class="tx" style="margin:0">${summary}</p><div class="r-dlist">${rows}</div></div><div class="r-fb"><button class="b1 w" type="button" data-r="pay">Продолжить поддержку</button><button class="b2 w" type="button" data-r="chat">Спросить в чате</button></div></div>`,'');
   bindResultExit(p);
 }
 function s8c(){
@@ -985,14 +1007,14 @@ function uxlite(o={}){
   draw();
 }
 function pay(){
-  const dogN=escH((st.draft&&st.draft.name||'Джесси').trim());
+  const dogGen=escH(genName((st.draft&&st.draft.name||'Джесси').trim(),st.draft&&st.draft.sex));
   const plans=[
-    [14,1490,'14 дней','1 490 ₽','Короткий цикл поддержки и рекомендаций',false],
-    [30,2990,'30 дней','2 990 ₽','Полный месяц плана + повторный замер',false],
-    [90,6990,'90 дней','6 990 ₽','Три месяца спокойной адаптации',false]
+    [14,1490,'14 дней','1 490 ₽','Короткий цикл поддержки и рекомендаций'],
+    [30,2990,'30 дней','2 990 ₽','Полный месяц плана + повторный замер'],
+    [90,6990,'90 дней','6 990 ₽','Три месяца спокойной адаптации']
   ];
-  const cards=plans.map(([days,price,t,pr,ds,best])=>`<button class="r-tariff${best?' best':''}" type="button" data-days="${days}" data-price="${price}"><span class="lf"><span class="tm">${t}</span><span class="ds">${ds}</span></span><span class="pr">${pr}</span></button>`).join('');
-  const p=mountH(`<div class="ph"><div class="hd"><button class="ic" type="button" aria-label="Назад">${IC('back',20)}</button><span class="t"></span></div><div class="mn"><h1 class="r-h1">Продолжить поддержку</h1><p class="r-tx">Выберите период, чтобы открыть новый этап плана и продолжить сопровождение для ${dogN}.</p><div class="r-plan-list">${cards}</div></div></div>`,'');
+  const cards=plans.map(([days,price,t,pr,ds])=>`<button class="r-tariff" type="button" data-days="${days}" data-price="${price}"><span class="lf"><span class="tm">${t}</span><span class="ds">${ds}</span></span><span class="pr">${pr}</span></button>`).join('');
+  const p=mountH(`<div class="ph"><div class="hd"><button class="ic" type="button" aria-label="Назад">${IC('back',20)}</button><span class="t"></span></div><div class="mn"><h1 class="r-h1">Продолжить поддержку</h1><p class="r-tx">Выберите период, чтобы открыть новый этап плана и продолжить сопровождение для ${dogGen}.</p><div class="r-plan-list">${cards}</div></div></div>`,'');
   $('.hd .ic',p)?.addEventListener('click',()=>back());
   p.addEventListener('click',e=>{
     const b=e.target.closest('.r-tariff');
@@ -1002,7 +1024,11 @@ function pay(){
   });
 }
 function wip(){
-  const p=mountH(`<div class="ph"><div class="hd"><button class="ic" type="button" aria-label="Назад">${IC('back',20)}</button><span class="t"></span></div><div class="mn" style="justify-content:center;align-items:center;text-align:center;gap:16px"><div style="flex:none;width:100%;height:200px;display:flex;align-items:center;justify-content:center"><img class="dg" src="${V.img.leash_b}" alt="" style="max-width:100%;max-height:100%;object-fit:contain"></div><p class="r-h2" role="status">Сервис в разработке</p><p class="r-sub" style="max-width:300px">Продление поддержки скоро откроется — пройденные рекомендации уже сохранены</p></div><div style="flex:none;padding:16px 16px 16px"><button class="b1 w" type="button" data-r="plan">Вернуться к пройденному плану</button></div><nav class="nv"></nav></div>`,'plan');
+  const btnTxt=st.plan.done?'Вернуться к пройденному плану':'Вернуться к плану';
+  const subTxt=st.plan.done
+    ?'Продление поддержки скоро откроется — пройденные рекомендации уже сохранены'
+    :'Продление поддержки скоро откроется — ваш прогресс и рекомендации уже сохранены';
+  const p=mountH(`<div class="ph"><div class="hd"><button class="ic" type="button" aria-label="Назад">${IC('back',20)}</button><span class="t"></span></div><div class="mn" style="justify-content:center;align-items:center;text-align:center;gap:16px"><div style="flex:none;width:100%;height:200px;display:flex;align-items:center;justify-content:center"><img class="dg" src="${V.img.leash_b}" alt="" style="max-width:100%;max-height:100%;object-fit:contain"></div><p class="r-h2" role="status">Сервис в разработке</p><p class="r-sub" style="max-width:300px">${subTxt}</p></div><div style="flex:none;padding:16px 16px 16px"><button class="b1 w" type="button" data-r="plan">${btnTxt}</button></div><nav class="nv"></nav></div>`,'plan');
   $('.hd .ic',p)?.addEventListener('click',()=>back());
 }
 
@@ -1011,7 +1037,9 @@ function wip(){
 function s4b(){
   const d=st.draft, v=st.vv, ready=st.plan.ready, name=d.name||'Джесси';
   const pr=[['Возраст',d.age],['Пол',d.sex],['Дома с',d.date],['Откуда',d.from],['Первая собака',d.first]];
-  if(ready)pr.push(['Порода',v.f3],['Стерилизация',st.recheck==='done'?st.rv.neutered:v.f1],['Вес',(st.recheck==='done'?st.rv.w:v.t1)&&((st.recheck==='done'?st.rv.w:v.t1)+' кг')],['Рост в холке',v.t2&&v.t2+' см']);
+  const curNeut=(st.recheck==='done'&&st.rv.neutered)||v.f1;
+  const curW=(st.recheck==='done'&&st.rv.w)||v.t1;
+  if(ready)pr.push(['Порода',v.f3],['Стерилизация',curNeut],['Вес',curW&&(curW+' кг')],['Рост в холке',v.t2&&v.t2+' см']);
   const pm=pr.filter(x=>x[1]).map(([k,x])=>`<div class="r-pi r-sh"${String(x).length>16?' style="grid-column:1/-1"':''}><span class="tt"><span>${k}</span><b>${escH(x)}</b></span></div>`).join('');
   const isCalm=st.recheckKind==='s8c';
   const dynCnt=Math.min(3,(st.recheckRows&&st.recheckRows.length)||3);
@@ -1029,7 +1057,8 @@ function s4b(){
 function recheckBannerHTML(){
   const started=st.recheck==='started';
   const dogN=(st.draft&&st.draft.name||'Джесси').trim();
-  return `<article class="r-recheck"><span class="r-wk">Прошёл месяц</span><h2 class="t">Посмотрим, как изменилась ${escH(dogN)}?</h2><p>${started?`${where()} — продолжите повторный замер, чтобы увидеть изменения по доменам.`:'Пройдите повторный замер (около 7 минут) — сравним показатели до и после месяца.'}</p><a class="b1" href="#" data-a="go-recheck">${started?'Продолжить повторный замер':'Пройти повторный замер'}</a></article>`;
+  const verb=st.draft&&st.draft.sex==='мальчик'?'изменился':'изменилась';
+  return `<article class="r-recheck"><span class="r-wk">Прошёл месяц</span><h2 class="t">Посмотрим, как ${verb} ${escH(dogN)}?</h2><p>${started?`${where()} — продолжите повторный замер, чтобы увидеть изменения по доменам.`:'Пройдите повторный замер (около 7 минут) — сравним показатели до и после месяца.'}</p><a class="b1" href="#" data-a="go-recheck">${started?'Продолжить повторный замер':'Пройти повторный замер'}</a></article>`;
 }
 
 /* На Главной — единая плашка «План адаптации» (только «В работе» и «Новые») */
@@ -1090,11 +1119,11 @@ function paintHome(k,p){
 /* СЕРВЕР: GET /plan */
 function curCard(i,anim){
   const r=RC[i], R=st.plan.recs[i];
-  return `<article class="r-cur r-cur-sm${anim?' r-anim':''}" style="--c:${recCol(r)}"><div class="pic"><img class="dg" src="${recIll(r)}" alt=""></div><h2 class="t">${r.t}</h2><div class="r-row">${chip(R.s)}</div>${progress(doneOf(i),totalOf(i))}<a class="b1" data-rec="${i}">${R.s==='new'?'Посмотреть':'Открыть'}</a></article>`;
+  return `<article class="r-cur r-cur-sm${anim?' r-anim':''}" style="--c:${recCol(r)}"><div class="pic"><img class="dg" src="${recIll(r)}" alt=""></div><h2 class="t">${escH(r.t)}</h2><div class="r-row">${chip(R.s)}</div>${progress(doneOf(i),totalOf(i))}<a class="b1" data-rec="${i}">${R.s==='new'?'Посмотреть':'Открыть'}</a></article>`;
 }
 function passedCard(i,can){
   const r=RC[i], s=st.plan.recs[i].s, sub=s==='notfit'&&can?'<span class="r-sub">Можно вернуться</span>':'';
-  return `<a class="r-pd ${s}${s==='notfit'?'':' r-sh'}" style="--c:${recCol(r)}" data-rec="${i}" role="button" tabindex="0"><span class="bd2"><span class="t">${r.t}</span><span class="r-row">${chip(s)}${sub}</span></span><span class="go">${IC('chev',20)}</span></a>`;
+  return `<a class="r-pd ${s}${s==='notfit'?'':' r-sh'}" style="--c:${recCol(r)}" data-rec="${i}" role="button" tabindex="0"><span class="bd2"><span class="t">${escH(r.t)}</span><span class="r-row">${chip(s)}${sub}</span></span><span class="go">${IC('chev',20)}</span></a>`;
 }
 function finalCard(){
   const [h,p,n]=counts();
@@ -1108,7 +1137,7 @@ function plan(o){
   let body='';
   if(st.recheck==='due'||st.recheck==='started')body+=recheckBannerHTML();
   if(P.preparing)body+=`<article class="r-cur" style="--c:#cfe8f8"><span class="now">Готовим план</span><h2 class="t" style="max-width:none">Подбираем первые рекомендации</h2><p class="why">Сервер ранжирует очередь рекомендаций по профилю и анкете вашей собаки.</p></article>`;
-  if(P.used>=2&&acts.some(i=>P.recs[i].s==='new'))body+=`<div class="r-hint"><span>${LIMIT}</span></div>`;
+  if(P.used>=2&&acts.length)body+=`<div class="r-hint"><span>${LIMIT}</span></div>`;
   if(acts.length)body+=`<div class="r-cur-stack">${acts.map((i,idx)=>curCard(i,o&&o.anim&&idx===acts.length-1)).join('')}</div>`;
   if(P.done&&!acts.length)body+=finalCard();
   const allPassed=P.recs.map((x,i)=>i).filter(i=>!acts.includes(i)&&RES.includes(P.recs[i].s));
@@ -1144,7 +1173,7 @@ function panelHTML(i,fail){
   if(s==='helped'||s==='partial')return `<div class="r-pn"><div class="res"><span>Ваш результат:</span>${chip(s)}<a href="#" data-a="result">Изменить</a></div></div>`;
   const head='<p class="cap" style="color:#1b2440;font-weight:600">Вы отложили эту рекомендацию</p>';
   return canReturn()?`<div class="r-pn">${er}${head}<button class="b1" type="button" data-a="retry">Попробовать ещё раз</button></div>`
-    :`<div class="r-pn">${head}<button class="b0" type="button" disabled>Попробовать ещё раз</button><p class="cap">Сначала завершите текущую рекомендацию</p></div>`;
+    :`<div class="r-pn">${head}<button class="b0" type="button" disabled>Попробовать ещё раз</button><p class="cap">Сначала завершите другую возвращённую рекомендацию</p></div>`;
 }
 /* СЕРВЕР: GET /recommendations/{id}; POST …/take, PUT …/items/{item_id}, POST …/retry, POST …/postpone */
 function rec(o){
@@ -1163,8 +1192,14 @@ function rec(o){
   const crit=`<section class="r-b"><h2 class="r-bt">Критерии выполнения</h2><ul class="r-ul plain">${r.crit.map(x=>`<li>${escH(x)}</li>`).join('')}</ul></section>`;
   const p=mountH(`<div class="ph">\n${hd}<div class="r-scr"><div>${top}<div class="r-sheet"><span class="r-hdl"></span>${why}${desc}${todo}${terms}${crit}</div></div></div>\n<div id="rc-pn">${panelHTML(i)}</div>\n</div>`);
   const sc=$('.r-scr',p); if(o&&o.top)sc.scrollTop=o.top;
-  const locked=()=>R.s==='new'||R.s==='notfit';
-  const lock=()=>{const l=locked();p.classList.toggle('r-lock',l);p.querySelectorAll('.r-bx').forEach(b=>{b.setAttribute('aria-disabled',l);b.tabIndex=l?-1:0})};
+  const dotsLocked=()=>R.s==='new'||R.s==='notfit';
+  const canCheck=()=>R.s==='work';
+  const lock=()=>{
+    const dl=dotsLocked(), ro=!canCheck();
+    p.classList.toggle('r-lock',dl);
+    p.classList.toggle('r-ro',!dl&&ro);
+    p.querySelectorAll('.r-bx').forEach(b=>{b.setAttribute('aria-disabled',String(ro));b.tabIndex=ro?-1:0});
+  };
   const nudge=()=>{p.querySelectorAll('#rc-pn .b1,#rc-pn .cap').forEach(b=>{b.classList.remove('r-nudge');void b.offsetWidth;b.classList.add('r-nudge')})};
   const unlock=()=>{p.classList.add('r-unl');later(()=>p.classList.remove('r-unl'),400);
     const h=p.querySelector('#rc-todo').getBoundingClientRect(), b=sc.getBoundingClientRect(), pn=p.querySelector('#rc-pn').getBoundingClientRect();
@@ -1182,14 +1217,14 @@ function rec(o){
     count(); if(R.s==='work')$('#rc-pn',p).innerHTML=panelHTML(i);
   };
   p.addEventListener('click',e=>{
-    const lab=e.target.closest('label.r-it[data-k]'); if(lab){e.preventDefault();if(locked())nudge();else toggle(lab);return}
+    const lab=e.target.closest('label.r-it[data-k]'); if(lab){e.preventDefault();if(dotsLocked())nudge();else if(canCheck())toggle(lab);return}
     const a=e.target.closest('[data-a]'); if(!a)return; e.preventDefault(); const act=a.dataset.a;
     if(act==='take'){R.s='work';saveSt();repaint();unlock()}
     if(act==='nofit')resSheet(i,'notfit',true);
     if(act==='ask-chat'){st.chatPrefill=`Вопрос по рекомендации «${r.t}»: `;go('chat')}
     if(act==='result')resSheet(i,RES.includes(R.s)?R.s:null);
-    if(act==='retry'){R.s='work';R.ret=true;saveSt();repaint();unlock()}
-    if(act==='again'){R.s='notfit';R.ret=false;saveSt();go('plan')}
+    if(act==='retry'){R.s='work';R.ret=true;P.done=false;saveSt();repaint();unlock()}
+    if(act==='again'){R.s='notfit';R.ret=false;if(activeIdxs().length===0)P.done=true;saveSt();go('plan')}
   });
   p.addEventListener('keydown',e=>{if(e.key!==' '&&e.key!=='Enter')return;const t=e.target.closest('.r-bx');if(t){e.preventDefault();t.click()}});
   lock(); sbarRec(p);
@@ -1205,7 +1240,7 @@ function sbarRec(p){
 /* СЕРВЕР: GET /knowledge/articles, GET /knowledge/articles/{id} */
 function kb(){
   const cards=KB.articles.slice(0,3).map(a=>{
-    const col=(CATS[a.category]||CATS.general).color;
+    const col=a.category_color||(CATS[a.category]||CATS.general).color;
     return `<a class="r-artc r-sh" href="#" data-art="${a.id}"><div class="r-meta"><span class="r-cat" style="--cat:${col}">${escH(a.category_title)}</span><span>${escH(a.read_time)}</span></div><h2 class="t">${escH(a.title)}</h2><p class="d">${escH(a.subtitle)}</p></a>`;
   }).join('');
   const p=mountH(`<div class="ph">\n<div class="mn"><h1 class="r-h1">Полезное</h1><div id="kb-list" style="display:flex;flex-direction:column;gap:12px">${cards}</div></div>\n<nav class="nv"></nav>\n</div>`,'kb');
@@ -1216,9 +1251,9 @@ function kb(){
 }
 function kba(){
   const a=KB.articles.find(x=>x.id===st.kbId)||KB.articles[0];
-  const cat=CATS[a.category]||CATS.general;
+  const col=a.category_color||(CATS[a.category]||CATS.general).color;
   const secs=a.sections.map(s=>`<section class="r-art-sec"><h2>${escH(s.title)}</h2><p>${escH(s.body)}</p></section>`).join('');
-  const p=mountH(`<div class="ph">\n<div class="hd"><button class="ic" type="button" aria-label="Назад" data-r="kb">${IC('back',20)}</button><span class="t"></span></div><div class="mn"><article class="r-art-p"><div class="r-meta"><span class="r-cat" style="--cat:${cat.color}">${escH(a.category_title)}</span><span>${escH(a.read_time)} чтения</span></div><h1 class="r-art-h1">${escH(a.title)}</h1><p class="r-art-lead">${escH(a.lead)}</p>${secs}<div class="r-art-note" style="--cat:${cat.color}">${escH(a.takeaway)}</div></article></div>\n</div>`);
+  const p=mountH(`<div class="ph">\n<div class="hd"><button class="ic" type="button" aria-label="Назад" data-r="kb">${IC('back',20)}</button><span class="t"></span></div><div class="mn"><article class="r-art-p"><div class="r-meta"><span class="r-cat" style="--cat:${col}">${escH(a.category_title)}</span><span>${escH(a.read_time)} чтения</span></div><h1 class="r-art-h1">${escH(a.title)}</h1><p class="r-art-lead">${escH(a.lead)}</p>${secs}<div class="r-art-note" style="--cat:${col}">${escH(a.takeaway)}</div></article></div>\n</div>`);
   sbar(p);
 }
 
@@ -1235,13 +1270,15 @@ function dragClose(s,done){
 function resSheet(i,pre,only){
   const p=$('.ph'), P=st.plan, R=P.recs[i], r=RC[i]; closeSheet();
   const S={sel:pre||null,cm:RES.includes(R.s)?R.cm:'',crit:false,busy:false};
-  const lim=P.used>=2&&R.s!=='notfit'; if(lim&&S.sel==='notfit')S.sel=null;
-  only=!!only&&!lim; const ttl=only?'Не подходит нам':'Как прошло?';
+  const hideNotfit=!!R.ret;
+  const lim=P.used>=2&&R.s!=='notfit'; if((lim||hideNotfit)&&S.sel==='notfit')S.sel=null;
+  only=!!only&&!lim&&!hideNotfit; const ttl=only?'Не подходит нам':'Как прошло?';
   p.insertAdjacentHTML('beforeend',`<div class="r-ov"></div><div class="r-bs" role="dialog" aria-modal="true" aria-label="${ttl}"></div>`);
   const ov=$('.r-ov',p), s=$('.r-bs',p);
   const draw=()=>{
     const cards=RES.map(k=>{
       if(only&&k!=='notfit')return '';
+      if(hideNotfit&&k==='notfit')return '';
       const dis=lim&&k==='notfit', on=S.sel===k;
       let h=`<label class="r-rc${on?' on':''}${dis?' dis':''}" data-s="${k}" role="radio" tabindex="${dis?-1:0}" aria-checked="${on}" aria-disabled="${dis}"><span class="tt"><b>${STAT[k][0]}</b><span class="d">${RSUB[k]}</span></span><span class="ck">${on?IC('check',16):''}</span></label>`;
       if(dis)h+=`<div class="r-hint"><span>${LIMIT}</span></div>`;
@@ -1249,7 +1286,7 @@ function resSheet(i,pre,only){
       return h;
     }).join('');
     const nf=S.sel==='notfit';
-    s.innerHTML=`<span class="r-hdl"></span><button class="r-x" type="button" aria-label="Закрыть">${IC('close',20)}</button><div style="padding-right:48px"><p class="ttl">${ttl}</p><p class="r-sub" style="margin-top:4px">${r.t}</p></div>`+
+    s.innerHTML=`<span class="r-hdl"></span><button class="r-x" type="button" aria-label="Закрыть">${IC('close',20)}</button><div style="padding-right:48px"><p class="ttl">${ttl}</p><p class="r-sub" style="margin-top:4px">${escH(r.t)}</p></div>`+
       (only?'':`<div class="r-acc${S.crit?' open':''}"><div class="hh" role="button" tabindex="0" aria-expanded="${S.crit}">Критерии выполнения<span class="cv">${IC('chev',20)}</span></div>${S.crit?'<ul class="r-ul plain">'+r.crit.map(x=>`<li>${escH(x)}</li>`).join('')+'</ul>':''}</div>`)+
       `<div role="radiogroup" style="display:flex;flex-direction:column;gap:12px;flex:none">${cards}</div>`+
       `<div class="r-fl"><label for="rs-cm">${nf?'Что не подошло?':'Что получилось и что нет'}</label><textarea id="rs-cm" maxlength="500"${S.busy?' disabled':''}>${escH(S.cm)}</textarea>${nf?'<p class="r-sub">Комментарий увидит команда Хвостуна</p>':''}</div>`+
@@ -1272,7 +1309,7 @@ function resSheet(i,pre,only){
 /* СЕРВЕР: POST /recommendations/{id}/result {status, comment} */
 function applyResult(i,sel,cm){
   const P=st.plan, R=P.recs[i], edit=RES.includes(R.s);
-  if(sel==='notfit'&&R.s!=='notfit')P.used++;
+  if(sel==='notfit'&&R.s!=='notfit'&&!R.ret)P.used++;
   R.s=sel; R.cm=cm; R.ret=false;
   const total=totalOf(i), checked=doneOf(i);
   const pct=total===0?null:+((checked*100/total).toFixed(2));
@@ -1280,18 +1317,18 @@ function applyResult(i,sel,cm){
   if(edit){saveSt();closeSheet();const top=$('.r-scr')?$('.r-scr').scrollTop:0;rec({i,top});return}
   P.results++;
   const nxt=fillActiveSlots(P,true);
-  if(nxt>=0){saveSt();confirmSheet('next',nxt,sel==='notfit',!!cm);return}
+  if(nxt>=0){saveSt();confirmSheet(nxt,sel==='notfit',!!cm);return}
   if(nxt===-2){saveSt();closeSheet();go('plan',{anim:true});toast('Открыли следующую порцию рекомендаций');return}
   if(activeIdxs().length>0){saveSt();closeSheet();go('plan',{anim:true});toast('Результат сохранён');return}
   P.done=true; if(st.recheck==='none')st.recheck='due';
   saveSt(); closeSheet(); go('s14');
 }
-function confirmSheet(kind,nxt,notfit,commented){
+function confirmSheet(nxt,notfit,commented){
   const s=$('.r-bs'), r=RC[nxt]; if(!s)return;
   const calm=notfit?`<p class="r-tx" style="color:#48506e">Так бывает: не всё подходит каждой собаке.${commented?' Мы передали ваш комментарий команде':''}</p>`:'';
   s.setAttribute('aria-label','Готово');
-  s.innerHTML=`<span class="r-hdl"></span><button class="r-x" type="button" aria-label="Закрыть">${IC('close',20)}</button><div class="r-cen" style="padding:8px 40px 0"><p class="ttl">${kind==='back'?'Готово. Возвращаемся к текущей рекомендации':'Готово. Открыли следующую рекомендацию'}</p>${calm}</div>`+
-    `<div class="r-next" style="--c:${recCol(r)}"><span class="t">${r.t}</span><img class="dg" src="${recIll(r)}" alt=""></div><button class="b1" type="button" data-a="open">Открыть</button><button class="b2" type="button" data-a="plan">К плану</button>`;
+  s.innerHTML=`<span class="r-hdl"></span><button class="r-x" type="button" aria-label="Закрыть">${IC('close',20)}</button><div class="r-cen" style="padding:8px 40px 0"><p class="ttl">Готово. Открыли следующую рекомендацию</p>${calm}</div>`+
+    `<div class="r-next" style="--c:${recCol(r)}"><span class="t">${escH(r.t)}</span><img class="dg" src="${recIll(r)}" alt=""></div><button class="b1" type="button" data-a="open">Открыть</button><button class="b2" type="button" data-a="plan">К плану</button>`;
   const toPlan=()=>{closeSheet();go('plan',{anim:true})};
   const cl=s.cloneNode(true); s.replaceWith(cl);
   $('.r-ov').replaceWith($('.r-ov').cloneNode(true)); $('.r-ov').addEventListener('click',toPlan); dragClose(cl,toPlan);
@@ -1303,7 +1340,8 @@ function confirmSheet(kind,nxt,notfit,commented){
 /* S14m — Прошёл месяц на базе дизайна старого S14 */
 function s14(){
   const p=mount('s14'), c=counts(), n=totalCompleted();
-  const dogN=escH((st.draft&&st.draft.name||'Джесси').trim());
+  const dogN=(st.draft&&st.draft.name||'Джесси').trim();
+  const verb=st.draft&&st.draft.sex==='мальчик'?'изменился':'изменилась';
   const h=$('.hero',p); if(h)h.textContent='Прошёл месяц';
   const tx=$('.tx',p), sum=$('.r-sum',p);
   if(n===0){
@@ -1311,7 +1349,7 @@ function s14(){
     if(tx)tx.textContent='Прошёл месяц с Хвостуном — пройдите повторный замер.';
   }else{
     if(sum)sum.style.display='';
-    if(tx)tx.textContent=`Вы выполнили ${n} ${pluralRec(n)}. Пройдите повторный замер — покажем, как изменилась ${dogN} за этот месяц.`;
+    if(tx)tx.textContent=`Вы выполнили ${n} ${pluralRec(n)}. Пройдите повторный замер — покажем, как ${verb} ${dogN} за этот месяц.`;
     $$('.r-sum b',p).forEach((b,k)=>{const v=c[k];let t=0;b.textContent='0';const step=()=>{t++;b.textContent=Math.round(v*Math.min(1,t/12));if(t<12)later(step,45)};later(step,300)});
   }
   const lk=$('.r-fb .lk',p); if(lk){lk.textContent='Вернуться к плану';lk.setAttribute('data-r','plan')}
@@ -1319,28 +1357,37 @@ function s14(){
   if(rb){
     if(st.recheck==='done'){
       rb.textContent='Посмотреть итоги';
-      rb.addEventListener('click',e=>{e.preventDefault();go(st.recheckKind==='s8c'?'s8c':'s8d')});
+      rb.addEventListener('click',e=>{
+        e.preventDefault();
+        if(st.uxLiteStatus==='pending'){st.uxLiteEntry='post_recheck';go('uxlite')}
+        else go(st.recheckKind==='s8c'?'s8c':'s8d');
+      });
     }else{
       rb.textContent=st.recheck==='started'?'Продолжить повторный замер':'Пройти повторный замер';
-      if(st.recheck==='none')st.recheck='due';
+      if(st.recheck==='none'){st.recheck='due';saveSt()}
       rb.addEventListener('click',e=>{e.preventDefault();go(st.recheck==='started'?(st.pos||'aq:rv'):'s5r')});
     }
   }
 }
 
 /* Общие переходы, выход из аккаунта и подсказки недоступных разделов */
+/* СЕРВЕР: POST /auth/logout */
 app.addEventListener('click',e=>{
   if(e.target.closest('[data-a="logout"]')){
     e.preventDefault();
     const ph=app.querySelector('.ph'); if(!ph)return;
+    closeSheet();
     const ov=document.createElement('div'); ov.className='r-ov';
-    const bs=document.createElement('div'); bs.className='r-bs'; bs.setAttribute('role','dialog'); bs.setAttribute('aria-modal','true');
-    bs.innerHTML=`<span class="r-hdl"></span><button class="r-x" type="button" aria-label="Закрыть">${IC('close',20)}</button><div style="padding-right:44px"><p class="ttl">Выйти из аккаунта?</p></div><p class="r-tx">Все сохранённые ответы и пройденный план останутся в вашем аккаунте — вы сможете вернуться по почте.</p><button class="b1" type="button" data-a="confirm-logout">Выйти</button><button class="b2" type="button" data-a="cancel-logout">Остаться</button>`;
-    const close=()=>{ov.remove();bs.remove()};
+    const bs=document.createElement('div'); bs.className='r-bs'; bs.setAttribute('role','dialog'); bs.setAttribute('aria-modal','true'); bs.setAttribute('aria-labelledby','lo-t');
+    bs.innerHTML=`<span class="r-hdl"></span><button class="r-x" type="button" aria-label="Закрыть">${IC('close',20)}</button><div style="padding-right:44px"><p class="ttl" id="lo-t">Выйти из аккаунта?</p></div><p class="r-tx">Все сохранённые ответы и пройденный план останутся в вашем аккаунте — вы сможете вернуться по почте.</p><button class="b1" type="button" data-a="confirm-logout">Выйти</button><button class="b2" type="button" data-a="cancel-logout">Остаться</button>`;
+    const close=()=>{closeSheet()};
+    closeSheet.esc=ev=>{if(ev.key==='Escape')close()};
+    document.addEventListener('keydown',closeSheet.esc);
     ov.addEventListener('click',close);
+    dragClose(bs,close);
     bs.addEventListener('click',ev=>{
       if(ev.target.closest('.r-x,[data-a="cancel-logout"]'))close();
-      if(ev.target.closest('[data-a="confirm-logout"]')){close();st.loggedIn=false;saveSt();stack=[];cur='';go('s2',{back:true,keep:true});toast('Вы вышли из аккаунта')}
+      if(ev.target.closest('[data-a="confirm-logout"]')){close();try{localStorage.removeItem(LS_KEY)}catch(err){}st=blank();stack=[];cur='';go('s2',{back:true,keep:true});toast('Вы вышли из аккаунта')}
     });
     ph.append(ov,bs);
     return;
@@ -1348,7 +1395,9 @@ app.addEventListener('click',e=>{
   const off=e.target.closest('[data-off]');
   if(off){
     e.preventDefault();
-    toast(st.profile!=='done'?'Сначала заполните профиль собаки':'Начните анкету на главной странице, чтобы открыть план');
+    toast(st.profile!=='done'?'Сначала заполните профиль собаки'
+      :(st.survey==='done'&&!st.plan.ready)?'Дождитесь готовности портрета на главной странице'
+      :'Начните анкету на главной странице, чтобы открыть план');
     return;
   }
   if(e.target.closest('.r-sc.lk')){
@@ -1456,7 +1505,7 @@ const JUMP=[
   ['E6 Недоступен','e6',{}]
 ];
 const SAMPLE={name:'Джесси',age:'6–12 месяцев',sex:'девочка',date:'05.11.2026',from:'из приюта',first:'нет, раньше были собаки'};
-const SAMPLE_VV={t0:'3',f0:'нет',f1:'да',f2:'~ 1 год',f3:'метис',t1:'25',t2:'52',f4:'нет'};
+const SAMPLE_VV={t0:'3',f0:'нет',f1:'да',f2:'6–12 мес',f3:'метис',t1:'25',t2:'52',f4:'нет'};
 
 function preset(i){
   const[,r,o]=JUMP[i];
@@ -1482,7 +1531,7 @@ function setPlanVariant(v){
   if(st.plan.ready&&!st.plan.preparing&&!st.plan.done){
     if(nv==='open_top10'){
       const maxI=maxQueueIdx(st.plan);
-      while(st.plan.recs.filter(x=>x.s==='new'||x.s==='work').length<10){
+      while(st.plan.recs.filter(x=>!x.ret&&(x.s==='new'||x.s==='work')).length<10){
         const next=st.plan.recs.findIndex((x,idx)=>idx<=maxI&&x.s==='none');
         if(next<0)break;
         st.plan.recs[next].s='new';
@@ -1491,9 +1540,10 @@ function setPlanVariant(v){
       let kept=0;
       const r=retIdx();
       st.plan.recs.forEach((x,i)=>{
+        if(i===r)return;
         if(x.s==='work'||x.s==='new'){
-          if(i===r||kept<2){kept++}
-          else if(x.s==='new'){x.s='none'}
+          if(kept<2)kept++;
+          else if(x.s==='new')x.s='none';
         }
       });
     }

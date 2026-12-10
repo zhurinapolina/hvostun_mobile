@@ -175,6 +175,14 @@ window.__flow=async function(){
     await click($('#app [data-a=save]'),900); await click('К плану',60);
     await click($('#app [data-a="toggle-passed"]'),60);
     ok(P.st.plan.used===PLAN_NEW.not_fit_left&&!!$('#app [data-pflt=notfit]'),`лимит ${PLAN_NEW.not_fit_left}/месяц исчерпан + раскрыт блок «Пройденные» с фильтром «Отложенные»`);
+    // Проверка read-only чек-листа у завершённой рекомендации (helped -> .r-ro, aria-disabled="true")
+    await click($$('#app .r-pd.helped')[0],60);
+    const roCountBefore=$$('#app label.r-it.on').length;
+    const roItem=$$('#app label.r-it')[1]||$$('#app label.r-it')[0];
+    if(roItem)roItem.click();
+    await wait(30);
+    ok(P.cur()==='rec'&&!!$('#app .ph.r-ro')&&roItem?.querySelector('.r-bx')?.getAttribute('aria-disabled')==='true'&&$$('#app label.r-it.on').length===roCountBefore,'S12 (helped): чек-лист только для чтения (.r-ro, aria-disabled=true), отметки не меняются по тапу');
+    await click($('#app .hd [aria-label="Назад"]'),60);
 
     // 7. Повторный замер -> S14 -> S5r -> S8u UX-Lite (Вариант А + возврат через Назад и карточка на Главной) -> S8d (0–4) -> pay (6 990 ₽) -> wip
     P.st.recheck='due'; P.go('s3',{back:true}); await wait(40);
@@ -209,7 +217,9 @@ window.__flow=async function(){
     // 7b. Назад с UX-Lite -> S8d (статус остаётся pending), на Главной S3 появляется карточка «Оцените «Хвостун»»
     await click($('#app .hd [aria-label="Назад"]'),60);
     const dRows=$$('#app .r-dscore').length;
-    ok(P.cur()==='s8d'&&P.st.uxLiteStatus===ME_UX.ux_lite_status&&$('#app .ph').classList.contains('g')&&/Итоги месяца/.test(all())&&dRows>=1&&dRows<=DYN_EX.changes.length&&/\/ 4/.test(all())&&P.st.plan.used===0,`S8d после «Назад»: синий экран «Итоги месяца» (<= ${DYN_EX.changes.length} доменов, ${dRows}), ux_lite_status=${ME_UX.ux_lite_status}, лимит сброшен в 0`);
+    const dDirs=$$('#app .r-ds-dir').map(e=>e.textContent.trim());
+    const hasRealDomain=$$('#app .r-ds-nm').some(e=>/Спокойствие, когда остаётся|Возбудимость|Реакция на|Контакт и обучаемость|Отношение к|Беспокойство|Агрессия|Энергичность|Привязанность/.test(e.textContent));
+    ok(P.cur()==='s8d'&&P.st.uxLiteStatus===ME_UX.ux_lite_status&&$('#app .ph').classList.contains('g')&&/Итоги месяца/.test(all())&&dRows>=1&&dRows<=DYN_EX.changes.length&&/\/ 4/.test(all())&&P.st.plan.used===0&&hasRealDomain&&dDirs.length===dRows&&dDirs.every(d=>d==='Стало спокойнее'),`S8d после «Назад»: синий экран «Итоги месяца» (<= ${DYN_EX.changes.length} доменов, ${dRows}), настоящие домены C-BARQ с подписью «Стало спокойнее», ux_lite_status=${ME_UX.ux_lite_status}, лимит сброшен в 0`);
 
     // 7c. Проверяем карточку «Оцените «Хвостун»» на Главной и отправку оценок из api/examples/ux-lite-request.json
     P.go('s3',{back:true}); await wait(40);
@@ -233,8 +243,12 @@ window.__flow=async function(){
     await click($$('#app .r-tariff')[2],60);
     const tEv=P.st.events.find(e=>e.name===TARIFF_EX.name);
     ok(P.cur()==='wip'&&/Сервис в разработке/.test(all())&&tEv?.payload?.period_days===TARIFF_EX.payload.period_days&&tEv?.payload?.price_rub===TARIFF_EX.payload.price_rub,`wip: заглушка открыта и событие tariff_selected (${TARIFF_EX.payload.period_days} дн. / ${TARIFF_EX.payload.price_rub} ₽) совпадает с event-tariff-selected.json`);
-    await click('Вернуться к пройденному плану',60);
-    ok(P.cur()==='pl','возврат из wip к пройденному плану');
+    await click('Вернуться к плану',60);
+    ok(P.cur()==='pl','возврат из wip к активному плану («Вернуться к плану»)');
+    // Проверяем адаптивную кнопку wip при завершённом плане
+    P.st.plan.done=true; P.go('wip',{back:true}); await wait(40);
+    ok(all().includes('Вернуться к пройденному плану'),'wip при завершённом плане показывает «Вернуться к пройденному плану»');
+    P.st.plan.done=false;
 
     // 8. A/B-ветка open_top10 (ЛГ-1) и снимок verified_completed по api/examples/plan-open-top10.json
     P.preset(P.JUMP.findIndex(j=>j[0]==='E План Top-10')); await wait(40);
@@ -275,19 +289,52 @@ window.__flow=async function(){
     await click($('#app [data-a="toggle-passed"]'),40);
     await click($$('#app .r-pd.notfit')[0],60);
     await click('Попробовать ещё раз',60);
+    // У возвращённой карточки (returned=true) на S13 скрыта «Не подошла», а на S12 есть «Отложить снова»
+    await click($('#app [data-a=result]'),360);
+    ok(!!$('#app .r-bs')&&!$('#app .r-rc[data-s=notfit]')&&!!$('#app .r-rc[data-s=helped]'),'S13 (возвращённая): карточка «Не подошла» скрыта');
+    await click($('#app .r-x'),80);
+    ok(!!$('#app [data-a=again]'),'S12 (возвращённая): доступна ссылка «Отложить снова»');
     await click($('#app .hd [aria-label="Назад"]'),60);
     ok(P.cur()==='pl'&&$$('#app .r-cur').length===3,'open_top10 retry: возвращённая карточка добавилась первой, основные карточки не скрыты (3 активных)');
     await click($$('#app .nv a')[0],60);
     ok(P.cur()==='s3'&&all().includes('В работе: 1')&&all().includes('Новые: 2'),'Главная E после retry в open_top10: счётчики (1 в работе · 2 новые) совпадают с экраном Плана');
+    // Проверяем «Отложить снова» на возвращённой карточке: не тратит месячный лимит (used остаётся 2)
+    await click('Открыть план',60);
+    await click($$('#app .r-cur button,#app .r-cur a')[0],60);
+    const usedBeforeAgain=P.st.plan.used;
+    await click($('#app [data-a=again]'),60);
+    ok(P.cur()==='pl'&&P.st.plan.used===usedBeforeAgain&&P.st.plan.recs[2].s==='notfit','«Отложить снова» возвращает карточку в отложенные без расхода месячного лимита');
 
-    // 9. Вкладка Профиль: сверка 4 рубрик портрета с portrait-ready.json + шторка подтверждения выхода
-    await click($$('#app .nv a')[1],60);
+    // 8b. Крайние случаи: мужской род («Барсик»), S8d (полярность + «Требует внимания»), S8c, UX-Lite skip
+    P.st.draft={...P.st.draft,name:'Барсик',sex:'мальчик'};
+    P.st.recheck='due'; P.go('s3',{back:true}); await wait(40);
+    ok(/изменился Барсик/.test(all()),'мужской род на Главной: «как изменился Барсик»');
+    P.st.recheck='done';
+    P.st.recheckRows=[
+      ['Спокойствие, когда остаётся одна','0,6','1,9','improved','Спокойствие, когда остаётся один'],
+      ['Возбудимость','2,0','3,1','attention']
+    ];
+    P.go('s8d',{back:true}); await wait(40);
+    ok(all().includes('Спокойствие, когда остаётся один')&&all().includes('0,6')&&all().includes('1,9')&&all().includes('Стало спокойнее')&&all().includes('Требует внимания')&&/дополнительная поддержка/.test(all()),'S8d (мужской род + смешанные изменения): инверсия позитивного домена (0,6 → 1,9), метки «Стало спокойнее» и «Требует внимания»');
+    P.go('pay',{back:true}); await wait(40);
+    ok(all().includes('для Барсика'),'pay: родительный падеж мужского рода «для Барсика»');
+    P.go('s8c',{back:true}); await wait(40);
+    ok(/Нет сильных изменений/.test(all()),'S8c: экран «Нет сильных изменений» отображается корректно');
+    P.st.uxLiteStatus='pending'; P.st.uxLite={q1:null,q2:null}; P.st.uxLiteEntry='post_recheck';
+    P.go('uxlite',{back:true}); await wait(40);
+    await click($('#app [data-a="ux-skip"]'),80);
+    const uxSkipEv=P.st.events.find(e=>e.name==='ux_lite_skipped');
+    ok(P.st.uxLiteStatus==='skipped'&&!!uxSkipEv,'UX-Lite: «Пропустить» ставит статус skipped и пишет событие ux_lite_skipped');
+
+    // 9. Вкладка Профиль: сверка 4 рубрик портрета с portrait-ready.json + шторка подтверждения выхода и очистка localStorage
+    P.st.draft={...P.st.draft,name:PROF.name,sex:'девочка'};
+    P.go('s4b',{tab:true}); await wait(60);
     const has4Rubrics=PORT_EX.blocks.every(b=>all().includes(b.title));
     ok(P.cur()==='s4b'&&has4Rubrics,`S4b: все ${PORT_EX.blocks.length} рубрики портрета совпадают с portrait-ready.json`);
     await click($('#app [data-a="logout"]'),80);
     ok(!!$('#app .r-bs')&&/Выйти из аккаунта\?/.test(all()),'S4b: нажатие «Выйти» открывает шторку подтверждения');
     await click($('#app [data-a="confirm-logout"]'),80);
-    ok(P.cur()==='s2'&&!P.st.loggedIn,'подтверждение выхода сбрасывает сессию и возвращает на S2a');
+    ok(P.cur()==='s2'&&!P.st.loggedIn&&P.st.profile==='none'&&!P.st.draft.name&&localStorage.getItem('hvostun_pilot_v2_state')===null,'подтверждение выхода очищает состояние и localStorage и возвращает на S2a');
   }catch(e){step++;log.push(`!! [шаг ${step}] EXC ${e.stack.split('\n').slice(0,3).join(' ')}`)}
   return log.join('\n');
 };

@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <title>S7 · Раздел 2</title>
-<script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
@@ -467,7 +466,6 @@ form.mn>.fl:has(.cal):not(:first-child),form.mn>fieldset:nth-of-type(n+3):last-o
 /* Экран продления поддержки (pay) и заглушка разработки (wip) */
 .r-plan-list{display:flex;flex-direction:column;gap:var(--s12)}
 .r-tariff{width:100%;text-align:left;border:0;border-radius:var(--r-card);padding:var(--s16);background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(27,36,64,.06),0 6px 14px -6px rgba(27,36,64,.18);display:flex;align-items:center;justify-content:space-between;gap:var(--s12);min-height:76px;cursor:pointer;font-family:inherit}
-.r-tariff.best{background:var(--lilac);box-shadow:none}
 .r-tariff .lf{display:flex;flex-direction:column;gap:4px;min-width:0}
 .r-tariff .tm{font-size:var(--t-h2);line-height:24px;font-weight:600;color:var(--ink)}
 .r-tariff .ds{font-size:var(--t-label);line-height:20px;color:var(--sub2)}
@@ -479,9 +477,12 @@ form.mn>.fl:has(.cal):not(:first-child),form.mn>fieldset:nth-of-type(n+3):last-o
 .r-cur.r-cur-sm{gap:var(--s8);padding:var(--s16)}
 .r-cur.r-cur-sm .pic{width:84px;height:84px}
 .r-dlist{display:flex;flex-direction:column;gap:var(--s12);margin-top:var(--s8)}
-.r-dscore{display:flex;align-items:center;justify-content:space-between;gap:var(--s12);padding:var(--s16);border-radius:var(--r-card);background:var(--cream);color:var(--ink)}
-.r-ds-nm{font-size:var(--t-body);line-height:24px;font-weight:500;color:var(--ink);min-width:0}
-.r-ds-val{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:var(--t-body);line-height:24px;white-space:nowrap}
+.r-dscore{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s8) var(--s12);padding:var(--s16);border-radius:var(--r-card);background:var(--cream);color:var(--ink)}
+.r-ds-info{display:flex;flex-direction:column;gap:2px;flex:1 1 130px;min-width:0}
+.r-ds-nm{font-size:var(--t-body);line-height:24px;font-weight:500;color:var(--ink);min-width:0;overflow-wrap:break-word}
+.r-ds-dir{font-size:var(--t-label);line-height:20px;font-weight:600;color:var(--navy)}
+.r-ds-dir.attention{color:var(--blue)}
+.r-ds-val{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:var(--t-body);line-height:24px;white-space:nowrap}
 .r-ds-old,.r-ds-arr{color:var(--sub);font-weight:500}
 .r-ds-new{color:var(--navy);font-weight:700}
 .r-ds-max{font-size:var(--t-label);color:var(--sub)}

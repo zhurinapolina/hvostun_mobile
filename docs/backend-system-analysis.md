@@ -10,7 +10,7 @@
 ## 1. Контекст системы и стыковка с админ-панелью `hvostun.pro`
 
 У проекта уже есть экспертный контур разметки **`https://hvostun.pro`**, в котором хранятся и размечаются реальные данные:
-- **Опросник `C-BARQ(S)` (42 вопроса)** с привязкой к **15 скорируемым доменам** (`Health` + 14 поведенческих шкал C-BARQ) и группе `other` (2 вопроса вне скоринга).
+- **Опросник `C-BARQ(S)` (42 вопроса)** с привязкой к **15 скорируемым доменам** (`Health` + 14 поведенческих шкал C-BARQ) и группе `other` (4 вопроса вне скоринга: № 32–35).
 - **Шкала перевода ответов в баллы `0..10`:** первичные ответы `0, 1, 2, 3, 4` переводятся в **`0, 3, 5, 7, 10`**, вариант `X` («Не наблюдалось или неприменимо») кодируется как **`-999`** и исключается из знаменателя среднего по домену.
 - **Каталог рекомендаций (`/recommendations`):** 57 записей (31 в статусе `active` — «видна всем»), разделённых на **8 категорий (`group`)**: `home`, `rest`, `outside`, `unfamiliar`, `familiar`, `general`, `health`, `other`.
 - **Интеграция с LLM (`GigaChat-2` / совместимый провайдер):** используется для генерации текстовой сводки по анкете.
@@ -58,11 +58,11 @@
      - Защита от спама (rate limit): не более **5 запросов кода за 15 минут** на один `email` и не более **15 запросов за 15 минут** с одного IP → `429` (`code: "E3"`).
    - **Фиксация согласия ПДн (152-ФЗ):** при каждом `POST /auth/otp/request` с `consent = true` сохраняется запись в `user_consents` (`email`, `user_id` после верификации, `consent_version`, `ip_address`, `user_agent`, `accepted_at`).
 3. **Проверка кода и открытие сессии (`POST /auth/otp/verify`):**
-   - На один выпущенный код даётся максимум **5 попыток ввода**. При 5 неверных попытках код аннулируется (`invalidated_at = now`), возвращается `401` (`code: "E2"`).
+   - На один выпущенный код даётся максимум **5 попыток ввода**. При 1–4-й неверной попытке или истёкшем коде возвращается `401` (`code: "E2"`; фронтенд различает `E2` и `E5` по полю `code`, не делая редирект на `S2a` при `E2`). При 5-й неверной попытке код аннулируется (`invalidated_at = now`) и возвращается `429` (`code: "E3"`).
    - Если код верен и не истёк:
-     - Ищем пользователя по `email`. Если не найден — создаём новую запись `users` (`onboarding_completed = false`), флаг ответа `is_new_user = true`. Если найден — `is_new_user = not user.onboarding_completed`.
+     - Ищем пользователя по `email`. Если не найден — создаём новую запись `users` (`onboarding_completed = false`), флаг ответа `is_new_user = true`. Если найден — `is_new_user = false` (признак новой регистрации для аналитики; для показа онбординга `onb:1..3` фронтенд ориентируется на `!me.onboarding_completed`).
      - Создаём сессию в таблице `user_sessions` со сроком жизни **30 суток** (скользящее продление при активности раз в сутки).
-     - Ставим `Set-Cookie: hvostun_session=<opaque_token>; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000` и дублируем `session_token` в теле ответа.
+     - Ставим `Set-Cookie: hvostun_session=<opaque_token>; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000` и дублируем `session_token` в теле ответа. Для изменяющих запросов (`POST`/`PUT`/`DELETE`) при `cookieAuth` дополнительно проверять заголовок `Origin`/`Referer` (или `X-Requested-With`) для защиты от межподдоменного CSRF.
    - Если при любом запросе к защищённым методам сессия невалидна или истекла — возвращать `401` с телом `{"code": "E5", "message": "Сессия закончилась. Все ваши ответы сохранены"}`. На фронтенде это переводит на `S2a` с информационной плашкой `E5`, все данные пользователя уже лежат на сервере.
 4. **First-touch атрибуция входа и разделение когорт (для расчёта CAC):**
    - В `POST /auth/otp/request` фронтенд может передать опциональный объект `attribution` (`utm_source`, `utm_medium`, `utm_campaign`, `partner_code`) из URL / реферального QR.
@@ -73,7 +73,7 @@
 
 ### Модуль 2. Срез состояния пользователя (`GET /me`) и склонение клички
 Чтобы фронтенд не делал 4 разных запроса при холодном старте, `GET /me` агрегирует:
-- `onboarding_completed`: `false` только до нажатия «Рассказать о собаке» или «Пропустить» на стартовых экранах поддержки `onb:1..3`.
+- `onboarding_completed`: `false` только до нажатия «Начать» или «Пропустить» на стартовых экранах поддержки `onb:1..3`.
 - `profile_status`: `none` (пусто) | `partial` (есть черновик) | `done` (профиль валидирован и сохранён).
 - `survey_status`: статус **первичной** анкеты (`none | started | done`).
 - `portrait_status`: `none | building | ready | failed`.
@@ -89,8 +89,8 @@
   - `due` — прошло `>= 30 суток` с `last_survey.finished_at`, и новый цикл анкеты ещё не начат (на Главной и в Плане зажигается карточка мотивации «Месяц вместе»);
   - `started` — пользователь начал повторную анкету (`cycle_number >= 2`), в `survey_position` отдаётся точка продолжения повторной анкеты;
   - `done` — повторная анкета пройдена, есть готовый отчёт `DynamicsReport` (через следующие 30 дней статус снова автоматически станет `due`, так как правило можно вычислять на лету: `now >= recheck_due_at`).
-- `ux_lite_status`: статус короткого опроса **UX-Lite (`S8u`)** за последний завершённый повторный цикл (`cycle_number >= 2`):
-  - `none` — повторный замер ещё не завершён (`recheck_status != done`);
+- `ux_lite_status`: статус короткого опроса **UX-Lite (`S8u`)** за последний завершённый повторный цикл (`max(cycle_number) WHERE cycle_number >= 2 AND status = 'done'` — не сбрасывается автоматически, если через 30 дней `recheck_status` переходит в `due` для следующего цикла):
+  - `none` — ни один повторный замер (`cycle_number >= 2`) ещё не завершён;
   - `pending` — повторный замер завершён, но пользователь ещё не отправил и не пропустил UX-Lite за текущий цикл (показывается `S8u` после `pb:8` по Варианту А; при нажатии `← Назад` статус остаётся `pending`, и на Главной `S3` появляется карточка **«Оцените «Хвостун»»**);
   - `submitted` — пользователь отправил оценки `Q1` и `Q2`;
   - `skipped` — пользователь нажал «Пропустить».
@@ -110,7 +110,8 @@
 | `origin` | `shelter` / `foster` / `street` / `previous_owner` / `breeder` / `other` | `из приюта` · `с передержки` · `с улицы` · `от прежних хозяев` · `от заводчика` · `другое` |
 | `first_dog` | `yes` / `had_before` / `have_other_dogs` | `да` · `нет, раньше были собаки` · `нет, сейчас в доме есть и другие собаки` |
 | `breed` *(из анкеты)* | `mixed` / `purebred` | `метис` / `породистая` |
-| `trainer` *(из анкеты)* | `no` / `once` / `regular` | `нет` · `разовая консультация` · `занимаемся регулярно` |
+| `shelter_stay` *(из анкеты, при `origin = shelter`)* | `under_1m` / `1_6m` / `6_12m` / `1_3y` / `over_3y` / `born_in_shelter` / `unknown` | `< 1 мес` · `1–6 мес` · `6–12 мес` · `1–3 года` · `больше 3 лет` · `родилась в приюте` · `не знаю` |
+| `trainer` *(из анкеты `vv` и `vv_r`)* | `no` / `once` / `regular` | `нет` · `разово` · `да, регулярно` |
 
 **Правила валидации `POST /profile`:**
 - `name`: строка `1..30` символов после `trim()`.
@@ -125,7 +126,7 @@
 #### 4.1. Сохранение позиции в анкете («Продолжить с того же места»)
 - Порядок экранов анкеты линейный:
   - Цикл 1 (первичная): `vv` → `pb:1` → `in:2` → `q:1..2` → `fr:2` → `pb:2` → … → `in:8` → `q:30..42` → `fr:8` → `pb:8`.
-  - Цикл `>= 2` (повторная через месяц): `rv` → `in:2` → `q:1..2` → … → `pb:8` (экран `vv` и `pb:1` не показываются!).
+  - Цикл `>= 2` (повторная через месяц): позиция `rv` (шаблон экрана `vv_r`) → `in:2` → `q:1..2` → … → `pb:8` (экран `vv` и `pb:1` не показываются!).
 - Сервер хранит **`farthest_position`** (индекс самого дальнего открытого экрана): если пользователь с `q:15` нажал «Назад» до `q:12`, чтобы перепроверить ответ, и закрыл анкету крестиком `×`, в `survey.position` остаётся **`q:15`** (первый неотвеченный вопрос).
 
 #### 4.1a. Короткая сверка за месяц `vv_r` (`PUT /api/v1/survey/recheck/intake`, `RecheckIntake` — Д30 `ЛГ-2`)
@@ -165,9 +166,9 @@
 | 5 | `Nonsocial_fear` | Страх перед неодушевлёнными предметами или явлениями | Реакция на громкие звуки и новое | `14, 16, 18` |
 | 6 | `Dog_directed_fear` | Страх перед другими собаками | Страх перед другими собаками | `17, 19` |
 | 7 | `Touch_sensitivity` | Чувствительность к прикосновениям | Отношение к уходу и прикосновениям | `20, 21` |
-| 8 | `Separation_related_behavior` | Поведение, связанное с разлукой | Спокойствие, когда остаётся одна | `22, 23, 24, 36, 37` |
+| 8 | `Separation_related_behavior` | Поведение, связанное с разлукой | Спокойствие, когда остаётся одна *(один — для мальчика; в `S8d` инвертируется `4 - score`)* | `22, 23, 24, 36, 37` |
 | 9 | `Attachment_or_attention_seeking` | Привязанность или потребность во внимании | Привязанность и поиск внимания | `25, 26` |
-| 10 | `Trainability` | Трудности дрессировки | Контакт и обучаемость | `27 (инв.), 28 (инв.), 29` |
+| 10 | `Trainability` | Трудности дрессировки | Контакт и обучаемость *(в `S8d` инвертируется `4 - score`)* | `27 (инв.), 28 (инв.), 29` |
 | 11 | `Chasing` | Склонность к преследованию | Преследование птиц и животных | `30, 31` |
 | 12 | `Stranger_directed_aggression` | Предположительно агрессия к незнакомым людям | Настороженность к незнакомым людям | `3, 6, 8` |
 | 13 | `Owner_directed_aggression` | Предположительно агрессия к владельцу | Защита еды и вещей дома | `4, 5, 7` |
@@ -180,11 +181,14 @@
 #### 4.4. Правило сравнения двух анкет через месяц (`DynamicsReport`, экраны `S8d` и `S8c`)
 При завершении повторной анкеты (`cycle_number >= 2`) сервер сравнивает вектор из 15 доменов текущего цикла с предыдущим завершённым циклом:
 1. Домен включается в проверку, если в обоих замерах балл `!= null`.
-2. **Шкала отображения в API (`0.0..4.0`):** на клиенте (`S8d` «Итоги месяца») баллы показываются в исходной шкале C-BARQ **`0–4`** (`было → стало / 4`, округление до 1 знака после запятой, например `3,4 → 2,1 / 4`). Если внутри скоринга `hvostun.pro` используются баллы `0..10`, для API выполняется пересчёт в `0..4` (либо прямое среднее по первичным ответам `0..4` с инверсией вопросов 27–28: `4 - raw`).
-3. **Порог значимости — зона ответственности бэкенда:** конкретный порог значимости (например, `|delta_4| >= 0.6` по шкале `0..4`, что соответствует `1.5` по шкале `0..10`) и формулу ранжирования определяет и хранит в конфиге бэкенд.
-   - Снижение балла (`delta < 0`) → `direction = "improved"` (напряжённость снизилась).
-   - Рост балла (`delta > 0`) → `direction = "attention"` (выраженность выросла).
+2. **Шкала отображения в API (`0.0..4.0`) и полярность названий:** на клиенте (`S8d` «Итоги месяца») баллы показываются в шкале **`0–4`** (`было → стало / 4`, округление до 1 знака после запятой). Способ перевода из скоринга (`прямое среднее по исходным 0..4` vs `пересчёт из нелинейной шкалы 0, 3, 5, 7, 10`) выбирает и фиксирует бэкенд-разработчик (см. п. 4 раздела 6 «Открытые вопросы»).
+   - **Инверсия для позитивно названных доменов:** чтобы владелец не видел «падения» спокойствия при улучшении, для доменов с позитивным названием (`Separation_related_behavior` — *«Спокойствие, когда остаётся одна/один»* и `Trainability` — *«Контакт и обучаемость»*) бэкенд отдаёт инвертированные значения `display_score = round(4.0 - problem_score_4, 1)`, так что улучшение отображается **ростом** числа (например, `0,6 → 1,9 / 4`, `delta = +1.3`, `direction = "improved"`).
+   - Для остальных доменов (шкалы напряжения/страха/возбудимости) снижение числа означает улучшение (`delta < 0`, `direction = "improved"`), рост — `direction = "attention"`.
+3. **Порог значимости и подпись направления:** конкретный порог значимости (ориентир: `|delta_4| >= 0.6` по шкале `0..4`) и сортировку определяет бэкенд.
+   - При снижении проблемности → `direction = "improved"` (фронтенд выводит подпись **«Стало спокойнее»**).
+   - При росте проблемности → `direction = "attention"` (фронтенд выводит подпись **«Требует внимания»**).
    - Незначимые изменения в массив `changes` не попадают и увеличивают `unchanged_count`.
+   - При сбое генерации `summary` (`status = failed`) клиент может вызвать `POST /dynamics/retry` (либо бэкенд подставляет детерминированный шаблон резюме без LLM).
 4. **Жёсткий лимит выдачи — максимум 3 домена (`maxItems: 3`):** из всех значимых доменов бэкенд сортирует изменения по величине значимости (приоритет наибольших сдвигов) и отдаёт в `changes` **не более 3 доменов** (фронтенд дополнительно страхует `.slice(0, 3)`).
 5. **Минималистичный вывод без пояснений по каждому домену:** в `DomainChange` отдаются только `code`, `title`, `direction`, `prev_score`, `curr_score`, `delta`. LLM генерирует только одно общее резюме `summary` (1–2 спокойных предложения под заголовком «Итоги месяца»).
 6. **Крайний случай (`changes = []`):** если значимых изменений нет, это валидный успешный ответ ([`../api/examples/dynamics-calm.json`](../api/examples/dynamics-calm.json)) — фронтенд показывает спокойный синий экран `S8c` **«Нет сильных изменений»**.
@@ -213,12 +217,11 @@
    - `status = "submitted"` требует целых `q1_usefulness` и `q2_ease` в диапазоне `1..5`; `status = "skipped"` требует `null` для обоих полей. При нарушении — `422 validation_error`.
    - Если повторный замер за указанный `cycle_number` ещё не завершён — `409 recheck_not_due`.
    - Повторная отправка за тот же `cycle_number` — `409 ux_lite_already_completed` (`UNIQUE (user_id, dog_pseudo_id, cycle_number)`).
-4. **Аналитика (`POST /events`):**
-   - `ux_lite_viewed`: `{"cycle_number": 2, "entry_point": "post_recheck" | "home_card"}`;
-   - `ux_lite_submitted`: `{"cycle_number": 2, "q1_usefulness": 1..5, "q2_ease": 1..5, "score_total": 0..100, "score_usefulness": 0..100, "score_ease": 0..100}`;
-   - `ux_lite_skipped`: `{"cycle_number": 2, "entry_point": "post_recheck" | "home_card"}`.
+4. **Аналитика (`POST /events` + серверная запись):**
+   - `ux_lite_viewed`: `{"cycle_number": 2, "entry_point": "post_recheck" | "home_card"}` — отправляет клиент через `POST /events` при открытии `S8u`;
+   - `ux_lite_submitted` (`{cycle_number, q1_usefulness, q2_ease, score_total, score_usefulness, score_ease}`) и `ux_lite_skipped` (`{cycle_number, entry_point}`) — пишутся в `analytics_events` **автоматически на сервере** внутри транзакции `POST /feedback/ux-lite` (клиенту не нужно дублировать их отдельным `POST /events`).
 5. **Обезличенная выгрузка для исследования пилота `pilot_research_export` (152-ФЗ, строгий ITT):**
-   - Аналитическая выгрузка (SQL view / CSV export `pilot_research_export`) возвращает **ровно одну строку на `dog_pseudo_id`** (строгий ITT — для не начавших рекомендации агрегаты равны `0`), соединяя `dog_profiles.pseudo_id`, `users.cohort`, `user_plans`, `survey_cycles` (`cycle_number = 1` и `2`), `ux_lite_responses` и агрегаты по `user_recommendations` за окно цикла **строго без email, IP-адресов и любых ПДн владельца**:
+   - Аналитическая выгрузка (SQL view / CSV export `pilot_research_export`) возвращает **ровно одну строку на `dog_pseudo_id`** (строгий ITT — для не начавших рекомендации агрегаты равны `0`), соединяя `dog_profiles.pseudo_id`, `users.cohort`, `user_plans`, `survey_cycles` (`cycle_number = 1` и `2`), `ux_lite_responses` и агрегаты по `user_recommendations WHERE cycle_number = 1` (окно Д0–Д30; `checklist_total_count` фиксируется на `issued_at`, а `first_checked_at` / `last_checked_at` позволяют отсечь отметки цикла 2) **строго без email, IP-адресов и любых ПДн владельца**:
      - **Идентификация и A/B-ветка (`ЛГ-1`):** `dog_pseudo_id`, `cohort` (`pilot | paid_partner | organic`), `plan_layout_variant` (`focused_2 | open_top10`), `recs_issued_count`, `randomization_stratum`, `randomization_seq`.
      - **Подтверждённое выполнение и лог-метрики (`user_recommendations`, цикл 1):**
        - **`m1_verified`** *(единая первичная метрика `ЛГ-1`, строгий ITT)*: `COUNT(*) FILTER (WHERE verified_completed = TRUE)` (`0`, если не начал);
@@ -268,7 +271,7 @@
 | Стартовая выдача (`cycle_number = 1`) | Первые `min(2, K)` из `pending` → `new` | Первые **`min(10, K)`** из `pending` → `new` сразу |
 | Лимит `Plan.active[]` | До `2` основных (+ макс. `1` `returned` → до `3`) | До `10` основных (+ макс. `1` `returned` → до `11`, `maxItems = 11` в OpenAPI) |
 | Сколько карточек может быть `in_progress` одновременно | До `2` основных (+ `1` `returned`) | Любое число из открытых `active[]` (до `10` основных + `1` `returned`) |
-| При сохранении результата (`POST /recommendations/{id}/result`) | Если число основных активных `< 2` и `pending` не пуст — добирается 1 следующая карточка в `active[]`, возвращается `kind = "next"`, `next = <RecCard>` | Автоподкачка по 1 карточке **НЕ делается** (чтобы не всплывал модальный шаг поверх уже открытого списка); карточка уходит в `passed[]`, возвращается `kind = "back"`, `next = null`. Если пользователь завершил **все** открытые карточки (`active == []`), а в `pending` ещё есть записи — открывается следующая порция `min(10, remaining_pending)` и также возвращается **`kind = "back"`, `next = null`** с новой порцией в `plan.active[]` (без искусственного потолка в 10 шагов), иначе `status = "stage_done"`, `kind = "stage_done"` |
+| При сохранении результата (`POST /recommendations/{id}/result`) | Если число основных активных `< 2` и `pending` не пуст — добирается 1 следующая карточка в `active[]`, возвращается `kind = "next"`, `next = <RecCard>`; если завершилась возвращённая карточка поверх 2 основных — возвращается `kind = "back"`, `next = null` | Автоподкачка по 1 карточке **НЕ делается** (чтобы не всплывал модальный шаг поверх уже открытого списка); карточка уходит в `passed[]`, возвращается `kind = "back"`, `next = null`. Когда завершены **все основные** открытые карточки порции (`base_active_count == 0`), а в `pending` ещё есть записи — открывается следующая порция `min(10, remaining_pending)` и также возвращается **`kind = "back"`, `next = null`** с новой порцией в `plan.active[]` (независимо от наличия `returned` в работе), иначе если и `returned` нет — `status = "stage_done"`, `kind = "stage_done"` |
 | При повторном замере (`cycle_number >= 2`) | `plan_layout_variant` **неизменен**; при `stage_done` и новых релевантных шагах открываются до `2` | `plan_layout_variant` **неизменен**; при `stage_done` и новых релевантных шагах открываются до `10` |
 | Приватность хвоста `pending` | `pending` никогда не отдаётся на клиент | `pending` (сверх открытых `10`) также не отдаётся на клиент |
 
@@ -286,20 +289,21 @@
 - **Месячный лимит «Не подошла» (`monthly_not_fit_used`, максимум 2 в месяц):**
   - В таблице `user_plans` хранится `monthly_not_fit_used` (`0..2`), `not_fit_left = max(0, 2 - monthly_not_fit_used)`.
   - Когда пользователь сохраняет результат `not_fit` у рекомендации, которая до этого имела статус `new`, `in_progress`, `helped` или `partial` **и НЕ находится в режиме `returned = true`**, счётчик `monthly_not_fit_used` увеличивается на `1`. Если `monthly_not_fit_used >= 2`, возвращается `409` (`code: "not_fit_limit"`).
-  - Если пользователь нажал «Отложить снова» (`POST /recommendations/{id}/postpone`) у возвращённой рекомендации (`returned = true`), статус возвращается в `not_fit`, `returned = false`, **счётчик `monthly_not_fit_used` НЕ увеличивается**.
-  - Если пользователь изменил результат пройденной рекомендации с `not_fit` на `helped` или `partial`, потраченный слот в текущем месяце не возвращается, но:
+  - У возвращённой рекомендации (`returned = true`) в шторке `S13` вариант `not_fit` скрыт (`actions.not_fit = false`); попытка отправить `POST /result` с `status = "not_fit"` при `returned = true` возвращает `409` (`code: "not_in_progress"`). Чтобы снова отложить такую карточку, пользователь нажимает «Отложить снова» (`POST /recommendations/{id}/postpone`): статус возвращается в `not_fit`, `returned = false`, **счётчик `monthly_not_fit_used` НЕ увеличивается** (а если других активных и `pending` карточек нет, `user_plans.status` возвращается в `stage_done`).
+  - Если пользователь вернул отложенную карточку (`retry`) и завершил её как `helped` или `partial`, потраченный ранее слот в текущем месяце не возвращается, но:
   - **При завершении повторной анкеты через месяц (`POST /survey/finish` для `cycle_number >= 2`) `monthly_not_fit_used` обнуляется в `0` (`not_fit_left = 2`)!**
 - **Возврат отложенной (`POST /recommendations/{id}/retry`):**
   - Одновременно в работе может быть не более **одной** возвращённой (`returned = true`) рекомендации. Если другая возвращённая уже в работе — возвращается `409 Conflict` (`code: "retry_already_active"`).
+  - Если на момент `retry` план был в статусе `stage_done`, `user_plans.status` переходит обратно в `active`.
 - **Расчёт объекта `actions` на карточке рекомендации (`GET /recommendations/{id}`):**
   - `take`: `status == "new"`
   - `check`: `status == "in_progress"`
   - `result`: `status in ("in_progress", "helped", "partial")`
-  - `not_fit`: `(not_fit_left > 0) and (status in ("new", "in_progress", "helped", "partial"))`
+  - `not_fit`: `(not_fit_left > 0) and (not returned) and (status in ("new", "in_progress", "helped", "partial"))`
   - `retry`: `status == "not_fit"` И `(нет другой возвращённой рекомендации в статусе in_progress)`
   - `can_return` (на `Plan`): `true`, если в `passed[]` есть хотя бы одна рекомендация со статусом `not_fit` И нет другой возвращённой (`returned = true`) в статусе `in_progress`
   - `postpone`: `status == "in_progress" and returned == true`
-- **Расчёт `week` («Неделя N»):** `floor((today - user.created_at.date).days / 7) + 1` (минимум `1`).
+- **Расчёт `week` («Неделя N»):** `floor((today - cycle1_survey.finished_at.date).days / 7) + 1` (от старта плана, минимум `1`).
 
 #### 6.4. Серверная стратифицированная блочная рандомизация `ЛГ-1` (PostgreSQL, переменный блок `{4, 6}`)
 На малой выборке `25 + 25` (и внутри 4 страт по ~12 человек) наивный `hash(user_id) % 2` часто даёт перекос `31 vs 19` и дисбаланс по приютским/опытным владельцам. Вместо этого бэкенд реализует **детерминированную стратифицированную блочную рандомизацию с переменным размером блока `{4, 6}`**:
@@ -355,7 +359,7 @@
    - `urgent` — обведённая плашка срочной темы (макет `C7`: *«Это требует очной помощи. Обратитесь в ветеринарную клинику.»*, без кнопок оценки);
    - `off_topic` — ответ на вопрос не про собаку (макет `C5`);
    - `no_answer` — нет ответа в материалах (макет `C6`).
-4. **Ошибки и таймаут:** при таймауте генерации вернуть `504` (`code: "E24"`), сохранив сообщение пользователя, чтобы сработала кнопка «Повторить».
+4. **Ошибки и таймаут:** при таймауте генерации вернуть `504` (`code: "E24"`, `message_id: <uuid>`), сохранив сообщение пользователя со `status = 'timeout'`, чтобы сработали «Повторить» (с тем же `client_id`) и «Удалить» (`DELETE /chat/messages/{id}`, принимающий `id` или `client_id`). При локальном сетевом сбое (`E14`) сообщение хранится и удаляется только на клиенте.
 5. **Оценка ответов (`PUT /chat/messages/{id}/feedback`):** сохраняет `rating` (`up` / `down`) и текст комментария из шторки «Что не так?».
 
 > **Внутренние возможности ИИ-чата и алерты команде определяет бэкенд** (см. раздел 6 «Открытые вопросы к бэкенду» ниже).
@@ -385,6 +389,7 @@ CREATE TABLE auth_otp_codes (
   attempts SMALLINT NOT NULL DEFAULT 0,
   expires_at TIMESTAMPTZ NOT NULL,
   consumed_at TIMESTAMPTZ,
+  invalidated_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_otp_email_created ON auth_otp_codes (email, created_at DESC);
@@ -397,6 +402,7 @@ CREATE TABLE user_sessions (
   revoked_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX idx_sessions_user ON user_sessions (user_id);
 
 CREATE TABLE user_consents (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -407,6 +413,7 @@ CREATE TABLE user_consents (
   user_agent TEXT,
   accepted_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX idx_consents_email ON user_consents (email);
 
 CREATE TABLE dog_profiles (
   user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -414,12 +421,13 @@ CREATE TABLE dog_profiles (
   status TEXT NOT NULL DEFAULT 'none' CHECK (status IN ('none','partial','done')),
   name TEXT,
   name_genitive TEXT,
-  age TEXT,
+  age TEXT CHECK (age IN ('under_6m','6_12m','1_3y','3_7y','over_7y','unknown')),
   sex TEXT CHECK (sex IN ('male','female')),
   home_since DATE,
-  origin TEXT,
-  first_dog TEXT,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  origin TEXT CHECK (origin IN ('shelter','foster','street','previous_owner','breeder','other')),
+  first_dog TEXT CHECK (first_dog IN ('yes','had_before','have_other_dogs')),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (user_id, pseudo_id)
 );
 
 CREATE TABLE survey_cycles (
@@ -448,7 +456,7 @@ CREATE TABLE survey_answers (
 CREATE TABLE portraits (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  cycle_id UUID NOT NULL REFERENCES survey_cycles(id) ON DELETE CASCADE,
+  cycle_id UUID NOT NULL UNIQUE REFERENCES survey_cycles(id) ON DELETE CASCADE,
   status TEXT NOT NULL CHECK (status IN ('building','ready','failed')),
   blocks_json JSONB, -- [{title, text}, ...]
   model_version TEXT,
@@ -458,7 +466,7 @@ CREATE TABLE portraits (
 CREATE TABLE dynamics_reports (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  curr_cycle_id UUID NOT NULL REFERENCES survey_cycles(id) ON DELETE CASCADE,
+  curr_cycle_id UUID NOT NULL UNIQUE REFERENCES survey_cycles(id) ON DELETE CASCADE,
   prev_cycle_id UUID NOT NULL REFERENCES survey_cycles(id) ON DELETE CASCADE,
   status TEXT NOT NULL CHECK (status IN ('building','ready','failed')),
   summary TEXT,
@@ -470,7 +478,7 @@ CREATE TABLE dynamics_reports (
 CREATE TABLE ux_lite_responses (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  dog_pseudo_id UUID NOT NULL REFERENCES dog_profiles(pseudo_id) ON DELETE CASCADE,
+  dog_pseudo_id UUID NOT NULL,
   cycle_number INTEGER NOT NULL CHECK (cycle_number >= 2),
   status TEXT NOT NULL CHECK (status IN ('submitted','skipped')),
   q1_usefulness SMALLINT CHECK (q1_usefulness BETWEEN 1 AND 5),
@@ -479,6 +487,7 @@ CREATE TABLE ux_lite_responses (
   score_usefulness NUMERIC(5,2), -- (q1 - 1) * 25
   score_ease NUMERIC(5,2),       -- (q2 - 1) * 25
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  FOREIGN KEY (user_id, dog_pseudo_id) REFERENCES dog_profiles(user_id, pseudo_id) ON DELETE CASCADE,
   UNIQUE (user_id, dog_pseudo_id, cycle_number),
   CHECK (
     (status = 'submitted' AND q1_usefulness IS NOT NULL AND q2_ease IS NOT NULL)
@@ -521,28 +530,32 @@ CREATE TABLE user_plans (
   randomization_seed TEXT,
   randomized_at TIMESTAMPTZ,
   monthly_not_fit_used SMALLINT NOT NULL DEFAULT 0 CHECK (monthly_not_fit_used BETWEEN 0 AND 2),
-  recheck_due_at TIMESTAMPTZ,
+  recheck_due_at TIMESTAMPTZ, -- кеш survey_cycles.finished_at + interval '30 days' (обновляется атомарно на POST /survey/finish)
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE user_recommendations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  cycle_number INTEGER NOT NULL DEFAULT 1, -- цикл выдачи для строгого ITT-окна в pilot_research_export
   recommendation_id TEXT NOT NULL REFERENCES recommendations_catalog(id),
   queue_order INTEGER NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('pending','new','in_progress','helped','partial','not_fit')),
   returned BOOLEAN NOT NULL DEFAULT FALSE,
   checked_items_json JSONB NOT NULL DEFAULT '{}'::jsonb, -- {"i1": true, "i2": true}
   checklist_checked_count SMALLINT,
-  checklist_total_count SMALLINT,
+  checklist_total_count SMALLINT, -- фиксируется на issued_at и обновляется при снимке результата
   checklist_progress_pct NUMERIC(5,2), -- 0.00..100.00 или NULL при total = 0
   verified_completed BOOLEAN,          -- TRUE если status IN ('helped','partial') AND (total = 0 OR pct >= 50.00)
   comment TEXT,
   issued_at TIMESTAMPTZ,
   taken_at TIMESTAMPTZ,
+  first_checked_at TIMESTAMPTZ,
+  last_checked_at TIMESTAMPTZ,
   result_at TIMESTAMPTZ,
   UNIQUE (user_id, recommendation_id)
 );
+CREATE INDEX idx_user_recs_plan ON user_recommendations (user_id, status, queue_order);
 
 CREATE TABLE knowledge_articles (
   id TEXT PRIMARY KEY,
@@ -564,6 +577,7 @@ CREATE TABLE chat_messages (
   role TEXT NOT NULL CHECK (role IN ('user','assistant')),
   text TEXT NOT NULL,
   kind TEXT CHECK (kind IN ('answer','off_topic','no_answer','urgent')),
+  status TEXT NOT NULL DEFAULT 'ok' CHECK (status IN ('ok','timeout')),
   context_json JSONB, -- {type, id, title}
   rating TEXT CHECK (rating IN ('up','down')),
   feedback_comment TEXT,
@@ -572,6 +586,7 @@ CREATE TABLE chat_messages (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (user_id, client_id)
 );
+CREATE INDEX idx_chat_user_created ON chat_messages (user_id, created_at DESC);
 
 CREATE TABLE analytics_events (
   id BIGSERIAL PRIMARY KEY,
@@ -581,6 +596,8 @@ CREATE TABLE analytics_events (
   payload JSONB,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX idx_events_name_created ON analytics_events (name, created_at);
+CREATE INDEX idx_events_user_created ON analytics_events (user_id, created_at);
 ```
 
 ---
@@ -588,7 +605,7 @@ CREATE TABLE analytics_events (
 ## 5. Чек-лист обязательных автотестов для бэкенда
 
 При генерации бэкенда (вручную или с помощью ИИ-агента) обязательно покрыть автотестами следующие сценарии:
-1. **OTP и регистрация:** новый email создаёт пользователя с `onboarding_completed = false` (`is_new_user = true`); повторный вход того же email не показывает онбординг повторно; 6-я неверная попытка ввода кода отклоняется (`E2`); частые запросы кода дают `429 E3`.
+1. **OTP и регистрация:** новый email создаёт пользователя с `onboarding_completed = false` (`is_new_user = true`); повторный вход того же email возвращает `is_new_user = false` и не показывает онбординг повторно после завершения; 1–4-я неверная попытка даёт `401 E2`, 5-я аннулирует код (`invalidated_at`) и возвращает `429 E3`; частые запросы кода дают `429 E3`.
 2. **Доступ к разделу «Полезное»:** пользователь сразу после `POST /auth/otp/verify` при `profile_status = none` успешно получает `GET /knowledge/articles` (3 статьи пилота).
 3. **Запрет редактирования профиля в пилоте:** после успешного `POST /profile` (`status = done`) повторный `POST /profile` возвращает `409 profile_already_completed`.
 4. **Скоринг 15 доменов и «Итоги месяца» (`DynamicsReport`):**
@@ -646,7 +663,8 @@ CREATE TABLE analytics_events (
 3. **Алгоритм ранжирования и наполнение 6-блочных рекомендаций:**
    - Как именно ранжируется очередь рекомендаций по результатам C-BARQ (приоритеты базовых и целевых рекомендаций, переранжирование хвоста после повторного замера)?
    - Как формируются тексты 6 блоков (`title`, `why_for_dog`, `description`, `checklist`, `timeline`, `criteria`) — предзаполняются в админке, структурируются из существующих записей `hvostun.pro` или частично догенерируются LLM под конкретную собаку (например, `why_for_dog`)?
-4. **Порог значимости в «Итогах месяца» (`GET /dynamics/latest`):**
-   - Какой порог сдвига по шкале `0–4` считаем значимым и как выбираем топ-3 домена при > 3 значимых изменениях? (Фронтенд гарантированно отображает не более 3 доменов в формате `было → стало / 4`.)
+4. **Порог значимости и формула пересчёта `0–4` в «Итогах месяца» (`GET /dynamics/latest`):**
+   - Какой порог сдвига по шкале `0–4` считаем значимым и как выбираем топ-3 домена при > 3 значимых изменениях? (Фронтенд гарантированно отображает не более 3 доменов в формате `было → стало / 4` с подписью направления «Стало спокойнее» / «Требует внимания».)
+   - **Единая формула получения `0..4`:** так как шкала `hvostun.pro` (`0, 1, 2, 3, 4 → 0, 3, 5, 7, 10`) нелинейна (`1 → 3`, а не `2.5`; `3 → 7`, а не `7.5`), прямое среднее по первичным ответам `0..4` и линейный пересчёт `score_10 * 0.4` дают разные значения (например, `1.0` vs `1.2`). Бэкенд-разработчик выбирает **один** способ (прямое среднее `0..4` или пересчёт `score_10 / 2.5`) и фиксирует его в README бэкенда, применяя инверсию `4 - score` для позитивно названных доменов (`Separation_related_behavior`, `Trainability`).
 5. **Параметры безопасности OTP и сессии:**
    - Финальные значения TTL для 6-значного кода (ориентир: 10 мин), паузы повторной отправки (`resend_after_sec`, ориентир: 45 с), лимита попыток (`E3`) и длительности сессии (ориентир: 30 дней; при истечении фронт уже поддерживает экран `E5` «Сессия закончилась»).

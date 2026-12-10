@@ -9,12 +9,14 @@ const freePort = () => new Promise((ok, no) => {
   s.once('error', no);
   s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); });
 });
-export async function launch(port, dir, w, h){
+export async function launch(dir, w, h){
   const p = await freePort();
   const ch = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${p}`, `--user-data-dir=${dir}`, '--hide-scrollbars', '--no-first-run', '--force-device-scale-factor=1', `--window-size=${w},${h}`, 'about:blank'], {stdio: 'ignore'});
   let list;
   for (let i = 0; i < 60; i++) { try { list = await (await fetch(`http://127.0.0.1:${p}/json`)).json(); if (list.some(t => t.type === 'page')) break } catch {} await new Promise(r => setTimeout(r, 250)) }
-  const ws = new WebSocket(list.find(t => t.type === 'page').webSocketDebuggerUrl);
+  const target = Array.isArray(list) && list.find(t => t.type === 'page');
+  if (!target) { ch.kill('SIGKILL'); throw new Error(`Chrome DevTools target not ready on port ${p}`); }
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise(r => ws.onopen = r);
   let id = 0; const wait = new Map();
   ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && wait.has(m.id)) { const [ok, no] = wait.get(m.id); wait.delete(m.id); m.error ? no(new Error(m.error.message)) : ok(m.result) } };

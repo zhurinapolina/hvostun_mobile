@@ -1,5 +1,5 @@
 /* Прототип: те же токены и компоненты, что на макетах; ниже только адаптив и оболочка */
-:root{--bg:#ffffff;--blue:#3352a3;--ink:#1b2440;--sub:#59617f;--line:rgba(27,36,64,.1);--shell:#e9e7e1;--lime:#e3f4a2;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--g:16px}
+:root{--bg:#ffffff;--surface:#ffffff;--sunken:#f8f6f0;--blue:#3352a3;--navy:#24397a;--lime:#e3f4a2;--sky:#cfe8f8;--lilac:#dedaf7;--mist:#e4f1fa;--logo:#8cc8ee;--sky-on-blue:#a9d8f5;--cream:#fbf6ec;--ink:#1b2440;--sub:#59617f;--sub2:#48506e;--off:#a9adbf;--line:rgba(27,36,64,.1);--shell:#e9e7e1;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--g:16px;--s4:4px;--s8:8px;--s12:12px;--s16:16px;--s24:24px;--s32:32px;--s40:40px;--r-box:8px;--r-ctl:12px;--r-card:16px;--r-sheet:24px;--r-pill:999px;--h-ctl:52px;--tap:44px;--t-display:46px;--t-h1:36px;--t-h2:20px;--t-body:16px;--t-label:14px;--t-caption:12px}
 html,body{height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none}
 html{touch-action:pan-x pan-y}
 body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
@@ -52,8 +52,7 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 #app .ph>div[style*="padding: 16px 24px 32px"]{flex:none}
 
 /* форма профиля: «Готово» всегда над меню */
-#app .ph form.mn{padding-bottom:0;scroll-padding-bottom:84px;background:inherit}
-#app .ph form.mn{padding-bottom:16px}
+#app .ph form.mn{padding-bottom:16px;scroll-padding-bottom:84px;background:inherit}
 #app .ph form.mn:not(:has(.pl))>.b1.w:last-child{position:sticky;left:auto;right:auto;bottom:16px;z-index:3;width:100%;flex:none;margin-top:24px}
 #app .ph form.mn:not(:has(.pl))::after{content:"";position:sticky;bottom:0;z-index:3;flex:none;height:12px;background:inherit}
 #app .iw .in{width:100%}
@@ -106,7 +105,7 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 #app .ta{display:block;max-height:min(128px,20cqh);overflow-y:auto;resize:none;scrollbar-width:none;font-size:16px}
 #app .ta::-webkit-scrollbar{display:none}
 #app .mu,#app .ma,#app .dl dd,#app .hn .nm{overflow-wrap:anywhere}
-#app .ma.ur{max-width:88%;box-shadow:inset 0 0 0 1.5px rgba(166,44,44,.32),0 1px 2px rgba(27,36,64,.06)}
+#app .ma.ur{max-width:88%;box-shadow:inset 0 0 0 2px var(--navy),0 1px 2px rgba(27,36,64,.06)}
 #app .fb textarea{width:100%;box-sizing:border-box}
 #app .ms .ma[role=alert] .b2{min-height:52px;padding:0 24px;border-radius:12px;font-size:16px;font-weight:600}
 
@@ -215,7 +214,6 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 #app .sup .sa img{max-height:min(220px,100%)}
 #app .sup .sec-t{margin-top:clamp(12px,3cqh,24px);hyphens:none}
 @container app (max-height:640px){#app .sup .sec-t{font-size:30px}}
-#app .ph>.sb{z-index:2;pointer-events:none}
 @container app (max-height:460px){#app .sup{padding-top:12px}#app .sup .sa{height:84px}}
 #app .sec-t,#app .vh{overflow-wrap:break-word;hyphens:auto}
 @container app (max-width:359px){#app .mn.anq .sec-t,#app .vh{font-size:32px}}
@@ -256,32 +254,11 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 #app .r-fb{padding:var(--s16) max(16px,env(safe-area-inset-right,0px)) calc(16px + var(--sab)) max(16px,env(safe-area-inset-left,0px));gap:var(--s12)}
 #app .r-fb .b1,#app .r-fb .b2,#app .r-fb .b0{width:100%;min-height:var(--h-ctl);border-radius:var(--r-ctl)}
 #app .g .r-fb .b2{box-shadow:inset 0 0 0 1.5px var(--sky-on-blue);color:var(--cream)}
-/* S8c · Нет сильных изменений (Вариант A, единая сетка 16pt и единая нижняя привязка кнопок с S8d) */
-#app .ph.g.r-calm .r-fest{align-items:flex-start;text-align:left;padding:var(--s16) var(--s16) 0;gap:0}
-#app .ph.g.r-calm .r-fest>.pic{flex:none;width:100%;height:208px;min-height:208px;display:flex;align-items:center;justify-content:center}
-#app .ph.g.r-calm .r-fest .r-art{flex:none;aspect-ratio:auto;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
-#app .ph.g.r-calm .r-fest .r-art .dg{max-width:100%;max-height:100%;object-fit:contain}
-#app .ph.g.r-calm .r-fest .hero{margin:var(--s24) 0 0;font-size:var(--t-h1);line-height:40px;text-align:left}
-#app .ph.g.r-calm .r-fest .tx{margin:var(--s12) 0 0;font-size:var(--t-body);line-height:24px;text-align:left}
-/* Пилот v2: 2 активные рекомендации, компактный S8d (0–4), иконка чата в шапке S12 */
-#app .r-cur-stack{display:flex;flex-direction:column;gap:var(--s12)}
-#app .r-cur.r-cur-sm{gap:var(--s8);padding:var(--s16)}
-#app .r-cur.r-cur-sm .pic{width:84px;height:84px}
+/* S8c · Нет сильных изменений (адаптивные фиксации) и 2 активные карточки в Плане */
+#app .ph.g.r-calm .r-fest{padding-top:var(--s16)}
+#app .ph.g.r-calm .r-fest>.pic{min-height:208px}
+#app .ph.g.r-calm .r-fest .r-art{flex:none;aspect-ratio:auto}
 #app .r-cur.r-cur-sm:has(>.pic) .t,#app .r-cur.r-cur-sm:has(>.pic)>.pic+.r-row{max-width:calc(100% - 96px)}
-#app .r-dlist{display:flex;flex-direction:column;gap:var(--s12);margin-top:var(--s8)}
-#app .r-dscore{display:flex;align-items:center;justify-content:space-between;gap:var(--s12);padding:var(--s16);border-radius:var(--r-card);background:var(--cream);color:var(--ink)}
-#app .r-ds-nm{font-size:var(--t-body);line-height:24px;font-weight:500;color:var(--ink);min-width:0}
-#app .r-ds-val{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:var(--t-body);line-height:24px;white-space:nowrap;background:transparent}
-#app .r-ds-old{color:var(--sub);font-weight:500}
-#app .r-ds-arr{color:var(--sub)}
-#app .r-ds-new{color:var(--navy);font-weight:700}
-#app .r-ds-max{font-size:var(--t-label);color:var(--sub)}
-#app .r-passed-tg{width:100%;min-height:44px;padding:var(--s8) 0;border:0;background:transparent;display:flex;align-items:center;justify-content:space-between;gap:var(--s12);cursor:pointer;font-family:inherit;color:var(--navy);text-align:left}
-#app .r-passed-tg .r-h2{margin:0}
-#app .r-passed-tg .cv{flex:none;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;color:var(--sub);transition:transform .2s ease}
-#app .r-passed-tg.open .cv{transform:rotate(180deg)}
-#app .r-hplan-st{display:flex;flex-direction:column;gap:var(--s8)}
-#app .r-hplan-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s8) var(--s16)}
 
 /* отклик на действия */
 #app .r-bx{transition:background-color .15s ease,box-shadow .15s ease}
@@ -290,7 +267,7 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 #app .r-bar i{transition:width .35s ease}
 #app .r-ct{transition:background-color .2s ease,color .2s ease}
 #app .r-cur.r-anim{animation:r-in .4s ease-out}
-#app .r-lock .r-it{cursor:default}
+#app .r-lock .r-it,#app .r-ro .r-it{cursor:default}
 #app .r-lock .r-bx,#app .r-lock .r-it.on .r-bx{background:none;box-shadow:none}
 #app .r-lock .r-bx::after{content:"";width:6px;height:6px;border-radius:50%;background:#3352a3}
 #app .r-lock .r-bx svg{display:none}
@@ -337,10 +314,6 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
   #app .r-gb{padding:0 12px 12px}
   #app .r-uxs{gap:6px}
 }
-@container app (max-width:319px){
-  #app .r-h1{font-size:28px;line-height:1.08}
-  #app .r-uxs{gap:4px}
-}
 @container app (max-height:600px){
   #app .ph>.hd{min-height:48px;padding-top:max(8px,calc(var(--sat) * .5));padding-bottom:6px}
   #app .ph>.sf{margin-top:4px;padding:8px 12px;font-size:12px;line-height:1.35}
@@ -377,10 +350,11 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 /* самые тесные случаи */
 #app .r-pd .r-st{max-width:100%}
 @container app (max-width:319px){
+  #app .r-h1{font-size:28px;line-height:1.08}
   #app .nv a{font-size:9.5px;letter-spacing:-.02em}
   #app .nv a::before{width:34px;height:24px;background-size:19px 19px}
   #app .r-drow{grid-template-columns:56px minmax(0,1fr) 44px;font-size:12px;gap:4px}
-  #app .r-st,.r-cat{white-space:normal;height:auto;min-height:28px;padding-top:4px;padding-bottom:4px;line-height:1.2}
+  #app .r-st,#app .r-cat{white-space:normal;height:auto;min-height:28px;padding-top:4px;padding-bottom:4px;line-height:1.2}
   #app .r-sum{gap:4px}
   #app .r-sum div{padding-left:2px;padding-right:2px;overflow-wrap:anywhere;text-align:center}
   #app .r-uxs{gap:4px}
@@ -400,7 +374,7 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 
 
 /* ===== Аудит экрана входа S2a / S2b (строго по токенам ДС) ===== */
-#app .ph.g.r-auth .mn{padding:24px 16px 16px;gap:24px;justify-content:flex-start}
+#app .ph.g.r-auth .mn{padding:16px 16px max(16px, var(--sab));gap:24px;justify-content:flex-start}
 #app .ph.g.r-auth .r-otp-top{gap:12px}
 #app .ph.g.r-auth .hero{font-size:36px;line-height:40px;color:#a9d8f5}
 #app .ph.g.r-auth .r-otp-sub{font-size:16px;line-height:24px;color:#fbf6ec}
@@ -422,8 +396,6 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 #app .ph.g.r-auth .pl[role=alert]{background:#cfe8f8;color:#24397a;border:0;border-radius:12px;box-shadow:none}
 #app .ph.g.r-auth .r-otp-foot{font-size:14px;line-height:20px;color:#a9d8f5;text-align:center}
 #app .ph.g.r-auth .r-otp-foot a,#app .ph.g.r-auth .r-otp-tm{color:#e3f4a2}
-
-#app .ph.g.r-auth .mn{padding:16px 16px max(16px, var(--sab))}
 #app.kb .ph.g.r-auth .mn{padding-bottom:12px}
 #app.kb .ph.g.r-auth .r-cta-dock{margin-top:0;padding-top:8px}
 @container app (max-height:440px){
@@ -440,12 +412,12 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 }
 
 /* ===== ДС v3 · единые правила (этап 2) ===== */
-:root{--blue:#3352a3;--navy:#24397a;--lime:#e3f4a2;--sky:#cfe8f8;--lilac:#dedaf7;--mist:#e4f1fa;--logo:#8cc8ee;--sky-on-blue:#a9d8f5;--cream:#fbf6ec;--ink:#1b2440;--sub:#59617f;--sub2:#48506e;--off:#a9adbf;--sunken:#f8f6f0;--surface:#ffffff;--s4:4px;--s8:8px;--s12:12px;--s16:16px;--s24:24px;--s32:32px;--s40:40px;--r-box:8px;--r-ctl:12px;--r-card:16px;--r-sheet:24px;--r-pill:999px;--h-ctl:52px;--tap:44px;--t-display:46px;--t-h1:36px;--t-h2:20px;--t-body:16px;--t-label:14px;--t-caption:12px}
 :where(#app) .b1,:where(#app) .b2,:where(#app) .b0,:where(#app) .g .b1,:where(#app) .g .b2,:where(#app) .g .b0,:where(#app) .r-pn .b1,:where(#app) .r-pn .b2,:where(#app) .r-fb .b1,:where(#app) .r-fb .b2,:where(#app) .b1.sm,:where(#app) .b2.sm,:where(#app) .fb .b1{min-height:var(--h-ctl);border-radius:var(--r-ctl);font-size:var(--t-body);font-weight:600}
 :where(#app) .b0{background:var(--sunken);color:var(--sub);box-shadow:none}
 :where(#app) .g .b0,:where(#app) .ph.g .b0{background:var(--navy);color:var(--sky-on-blue);box-shadow:none}
 :where(#app) .in::placeholder,:where(#app) .ta::placeholder,:where(#app) textarea::placeholder{color:var(--sub);opacity:1}
 :where(#app) .miss>label,:where(#app) .miss>legend,:where(#app) .miss>.et,:where(#app) .mt .et,:where(#app) .ma[role=alert] .et,:where(#app) .r-err .tt{color:var(--blue)}
+:where(#app) .r-err{border-color:rgba(51,82,163,.45)}
 :where(#app) .r-ur-h{color:var(--navy)}
 :where(#app) .miss .in,:where(#app) .in.er{box-shadow:inset 0 0 0 2px var(--blue)!important}
 :where(#app) .g .in.er,:where(#app) .g .r-otp-c.er,:where(#app) .r-otp-c.er{background:var(--cream);color:var(--ink);box-shadow:0 0 0 2px var(--sky)!important}
@@ -499,7 +471,6 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 /* Экран продления поддержки (pay) и заглушка разработки (wip) */
 :where(#app) .r-plan-list{display:flex;flex-direction:column;gap:var(--s12)}
 :where(#app) .r-tariff{width:100%;text-align:left;border:0;border-radius:var(--r-card);padding:var(--s16);background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(27,36,64,.06),0 6px 14px -6px rgba(27,36,64,.18);display:flex;align-items:center;justify-content:space-between;gap:var(--s12);min-height:76px;cursor:pointer;font-family:inherit}
-:where(#app) .r-tariff.best{background:var(--lilac);box-shadow:none}
 :where(#app) .r-tariff .lf{display:flex;flex-direction:column;gap:4px;min-width:0}
 :where(#app) .r-tariff .tm{font-size:var(--t-h2);line-height:24px;font-weight:600;color:var(--ink)}
 :where(#app) .r-tariff .ds{font-size:var(--t-label);line-height:20px;color:var(--sub2)}
@@ -511,9 +482,12 @@ body{font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(-
 :where(#app) .r-cur.r-cur-sm{gap:var(--s8);padding:var(--s16)}
 :where(#app) .r-cur.r-cur-sm .pic{width:84px;height:84px}
 :where(#app) .r-dlist{display:flex;flex-direction:column;gap:var(--s12);margin-top:var(--s8)}
-:where(#app) .r-dscore{display:flex;align-items:center;justify-content:space-between;gap:var(--s12);padding:var(--s16);border-radius:var(--r-card);background:var(--cream);color:var(--ink)}
-:where(#app) .r-ds-nm{font-size:var(--t-body);line-height:24px;font-weight:500;color:var(--ink);min-width:0}
-:where(#app) .r-ds-val{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:var(--t-body);line-height:24px;white-space:nowrap}
+:where(#app) .r-dscore{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s8) var(--s12);padding:var(--s16);border-radius:var(--r-card);background:var(--cream);color:var(--ink)}
+:where(#app) .r-ds-info{display:flex;flex-direction:column;gap:2px;flex:1 1 130px;min-width:0}
+:where(#app) .r-ds-nm{font-size:var(--t-body);line-height:24px;font-weight:500;color:var(--ink);min-width:0;overflow-wrap:break-word}
+:where(#app) .r-ds-dir{font-size:var(--t-label);line-height:20px;font-weight:600;color:var(--navy)}
+:where(#app) .r-ds-dir.attention{color:var(--blue)}
+:where(#app) .r-ds-val{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:var(--t-body);line-height:24px;white-space:nowrap}
 :where(#app) .r-ds-old,:where(#app) .r-ds-arr{color:var(--sub);font-weight:500}
 :where(#app) .r-ds-new{color:var(--navy);font-weight:700}
 :where(#app) .r-ds-max{font-size:var(--t-label);color:var(--sub)}
